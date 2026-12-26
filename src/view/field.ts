@@ -140,7 +140,7 @@ export class FieldView{
  constructor(readonly b:Battle){this.scene=landscape(b.level)}
  paint(g:Ctx,time:number,showHp:boolean,particles=true){
  const b=this.b,t=b.tick
- drawLand(g,this.scene,time)
+ drawLand(g,this.scene,time,b.sites.some(s=>s.def.kind==='fork'&&s.on))
  const {level}=b
  landmark(g,level.landmark,...level.landPos,time)
  const gates=new Set<string>()

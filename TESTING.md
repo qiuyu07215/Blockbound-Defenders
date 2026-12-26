@@ -15,3 +15,5 @@
 [第九批实机建造菜单](docs/screenshots/ring.png)采用素材库中的弓、齿轮、刻印、霜晶和红晶。第九批集成后 8 项 Vitest 和美术页、战场 2 项 Chrome 回归通过。图标测试检查 70 张 PNG 的 Git 对象、尺寸、类型、登记与引用一致性。
 
 [第一章六张战场](docs/screenshots/chapter-1.png)与[山主预警](docs/screenshots/chief-warden.png)。首领复核先在无界面模拟中以真实输入推进，再从预警倒计时剩余 38 个逻辑步的记录在 Chrome 中继续。验证战术暂停、首领键、时刻，恢复后等待预警结束。该用例不代表整章在浏览器中从头手动通关。
+
+[第二章战场](docs/screenshots/chapter-2.png)与[守望者预警](docs/screenshots/chief-oracle.png)。两章连续载入不同预警存档，验证页面退出保存不能倒写先前记录。补充 Vitest 复现同槽写入冲突、备份恢复、未来版本及损坏保护、旧版迁移与坏回放隔离。不同页面真正同时写入的原子性不在 Web Storage 保证之内。

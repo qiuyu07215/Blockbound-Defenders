@@ -3,6 +3,7 @@ import {meadowWaves,pineWaves,villageWaves} from './waves'
 import type {Level} from './types'
 import {stage} from './stage'
 import {frontier} from './frontier'
+import {depths} from './depths'
 export {points} from './stage'
 export const levels:Level[]=[{
  ...sample,key:'meadow',name:'浅溪草甸',chapter:0,index:0,biome:0,coins:215,spawn:[368,269],
@@ -25,5 +26,6 @@ stage(2,'village','青瓦集市','两股敌人将在村中会合。医师会治�
 '99,16 24,324 616,275 463,336',
 '351,291 507,254 255,61','village',[495,300],
 [{kind:'ruin',pos:[174,105]},{kind:'mine',pos:[568,272]}]),
-...frontier
+...frontier,
+...depths
 ]

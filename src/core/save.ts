@@ -145,6 +145,7 @@ export class SaveBook{
  warning=''
  private writeProtected=new Set<number>()
  private badPrimary=new Set<number>()
+ private original:string|null|undefined
  readonly prefix='blockbound.'
  constructor(private storage:StorageLike){
   try{this.slot=integer(Number(storage.getItem(this.prefix+'active')),2);this.pick(this.slot)}catch{this.warning='存储不可用，进度仅在本次打开时有效'}
@@ -170,10 +171,11 @@ export class SaveBook{
    if(!Number.isInteger(slot)||slot<0||slot>2)return false
    try{
     this.warning=''
+    const original=this.storage.getItem(this.prefix+'slot.'+slot)
     const data=this.read(slot)
     if(this.writeProtected.has(slot))throw Error('槽位已受保护')
     this.storage.setItem(this.prefix+'active',String(slot))
-    this.slot=slot;this.data=data
+    this.slot=slot;this.data=data;this.original=original
     return true
    }catch{this.warning='读档失败，原始记录已保留';return false}
  }
@@ -183,11 +185,18 @@ export class SaveBook{
   try{
    const next=JSON.stringify(this.data)
    const previous=this.storage.getItem(key)
+   // A paused or background tab can wake after another window saved the same slot.
+   if(previous!==this.original){
+    this.warning='其他页面已更新此槽位。请先导出当前进度，再重新载入。'
+    return false
+   }
+   if(previous===next)return true
    if(previous&&!this.badPrimary.has(this.slot)){
     try{const old=JSON.parse(previous);if(old?.version)this.storage.setItem(key+'.backup',previous)}catch{/* Keep the last readable backup. */}
    }
    this.storage.setItem(key,next)
    if(this.storage.getItem(key)!==next)throw Error()
+   this.original=next
    this.badPrimary.delete(this.slot)
    this.warning=''
    return true

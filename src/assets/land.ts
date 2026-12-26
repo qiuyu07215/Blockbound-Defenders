@@ -1,9 +1,11 @@
 import {distance,nearestOn,random,type Pair,type Point,xy} from '../core/math'
-import {box,diamond,grass,line,moss,pal,rect,rock,shade,soil,stamp,surface,timber,type Ctx,type Palette} from './ink'
+import {box,diamond,grass,line,moss,rect,rock,shade,stamp,surface,timber,pal,type Ctx,type Palette} from './ink'
 
-import type {Landscape} from '../data/types'
+import type {Landscape,Level} from '../data/types'
+import {regions,water,floorDetail,stratum,smallRock,outcrop} from './strata'
+import {Route} from '../core/path'
 export {sample} from '../data/meadow'
-export const water=pal('163c6c 205486 296baf 3282c4 3a9dd4 66c9e4 a1efed')
+export {water}
 export function away(a:Pair[],p:Point){
  let d=Infinity
  for(let i=1;i<a.length;i++){
@@ -75,9 +77,20 @@ export function pad(g:Ctx,x:number,y:number){
  })
 }
 
-export interface Terrain {base:HTMLCanvasElement; ripples:Pair[]; trees:Pair[]}
-const earth=pal('6b4733 975b37 af7340 c68b4e d4a260 e3b775 edc988')
-export function landscape(s:Landscape):Terrain{
+export interface Terrain {base:HTMLCanvasElement; ripples:Pair[]; trees:Pair[]; biome:number; detour:Pair[]}
+export function landscape(source:Landscape):Terrain{
+ const biome=source.biome??0
+ const {floor:ground,wall,liquid,bridge,trail:earth,rock:stone}=regions[biome]
+ const detour:Pair[]=[]
+ const extra=((source as Partial<Level>).sites??[]).flatMap(site=>site.via?[site.via]:[])
+ for(const via of extra){
+  const route=new Route(via)
+  for(let s=0;s<route.length;s+=7){
+   const p=route.at(s)
+   if(roadDist(source,p)>19)detour.push([p.x,p.y])
+  }
+ }
+ const s=extra.length?{...source,routes:[...source.routes,...extra]}:source
  const g=surface(),rng=random(s.seed),int=(r:number)=>Math.floor(rng(r))
  const ripples:Pair[]=[]
  const cols=44,rows=52
@@ -97,24 +110,27 @@ export function landscape(s:Landscape):Terrain{
   const z=d<27?-6:(path>33&&padDist(s,p)>31&&d>42?bank<45?24:bank<94?12:0:0)
   heights.push(z)
   if(z===-6){
-   diamond(g,x,y+6,17,water[d>18?4:d>11?3:2],9)
-   for(let a=0;a<5;a++){
+   diamond(g,x,y+6,17,liquid[d>18?4:d>11?3:2],9)
+   if(biome===3){
+    if(int(3)===0)rect(g,x+int(5),y+6,1,1,liquid[5])
+   }else for(let a=0;a<5;a++){
     const dx=int(10)-4,dy=int(6)-3
-    line(g,x+dx,y+6+dy,x+dx+5,y+4+dy,water[d>16?5:3])
+    line(g,x+dx,y+6+dy,x+dx+5,y+4+dy,liquid[d>16?5:3],biome===2?2:1)
    }
    if(int(3))ripples.push([x,y+6])
    continue
   }
   if(z!==0||d<54){
-   box(g,x,y+6,16,z+6,soil,'dirt',int(7))
-   box(g,x,y-z+4,16,4,grass,'leaf',int(7))
-   for(let a=0;a<16;a++){
+   box(g,x,y+6,16,z+6,wall,biome?'stone':'dirt',int(7))
+   box(g,x,y-z+4,16,4,ground,biome?'stone':'leaf',int(7))
+   if(!biome)for(let a=0;a<16;a++){
     const h=int(5)
     rect(g,x+a*2-16,y-z+Math.min(a,15-a)+1,2,h,grass[a<8?3:2])
    }
   }
-  const v=int(8)
-  diamond(g,x,y-z,16,grass[v===1?5:v===0?3:4])
+  const v=int(biome?16:8)
+  diamond(g,x,y-z,16,ground[v===1?5:v===0?3:4])
+  if(biome){stratum(g,x,y-z,biome,int(48));continue}
   for(let n=0;n<19;n++){
     const l=int(15),r=int(15)
     const px=x+l-r,py=y-z-7+Math.floor((l+r)/2)
@@ -136,7 +152,7 @@ export function landscape(s:Landscape):Terrain{
      if(d<depth){depth=d;t=Math.floor(q.t*distance(a,b))%8}
     }
     const edge=rd>11
-    rect(g,x,y,2,2,edge?timber[rd>14?1:3]:t<1?timber[1]:t<2?timber[5]:timber[3+int(2)])
+    rect(g,x,y,2,2,edge?bridge[rd>14?1:3]:t<1?bridge[1]:t<2?bridge[5]:bridge[3+int(2)])
    }
    continue
   }
@@ -150,9 +166,9 @@ export function landscape(s:Landscape):Terrain{
    const i=int(10)
    if(i===0){
     const r=int(3)+3
-    diamond(g,x,y+1,r,'#95633c')
-    diamond(g,x,y,r,int(2)?'#d4b287':'#c99b72')
-    line(g,x-r,y,x-1,y-Math.floor(r/2),'#edd09b')
+    diamond(g,x,y+1,r,biome?earth[1]:'#95633c')
+    diamond(g,x,y,r,biome?earth[3+int(3)]:int(2)?'#d4b287':'#c99b72')
+    line(g,x-r,y,x-1,y-Math.floor(r/2),biome?earth[5]:'#edd09b')
    }else{
     const color=earth[int(4)+2]
     rect(g,x,y,1+int(4),1+int(2),color)
@@ -160,10 +176,12 @@ export function landscape(s:Landscape):Terrain{
    }
   }
   if(rd>17&&d>36&&padDist(s,xy(x,y))>17&&n<385&&heights[Math.floor((y+16)/8)*22+Math.floor((x+32)/32)]===0){
-   tufts(g,x,y,n,int(11)===1)
+   if(biome)floorDetail(g,x,y,n,biome,int(13)===1)
+   else tufts(g,x,y,n,int(11)===1)
   }
   if(rd>16&&d>33&&n<44&&padDist(s,xy(x,y))>23){
-   for(let i=0;i<int(5)+2;i++)tufts(g,x+int(16)-8,y+int(8)-4,n,i%2===0)
+   if(biome){if(n%2)smallRock(g,x,y,biome,n)}
+   else for(let i=0;i<int(5)+2;i++)tufts(g,x+int(16)-8,y+int(8)-4,n,i%2===0)
   }
  }
  // Mooring posts on both edges, aligned to the actual route.
@@ -171,10 +189,10 @@ export function landscape(s:Landscape):Terrain{
  for(let y=0;y<360;y++)for(let x=0;x<640;x++){
   if(dist(river,x,y)>33||Math.abs(dist(road,x,y)-14)>1||posts.some(p=>distance(p,{x,y})<19))continue
   posts.push({x,y})
-  box(g,x,y+3,4,10,timber,'log')
-  box(g,x,y-4,4,2,rock,'plate')
+  box(g,x,y+3,4,10,bridge,biome?'brick':'log')
+  box(g,x,y-4,4,2,biome===2?earth:stone,'plate')
  }
- for(const [x,y] of s.props)if(dist(river,x,y)>33&&dist(road,x,y)>19&&padDist(s,xy(x,y))>22)boulder(g,x,y)
+ for(const [x,y] of s.props)if(dist(river,x,y)>33&&dist(road,x,y)>19&&padDist(s,xy(x,y))>22){if(biome)smallRock(g,x,y,biome,x+y);else boulder(g,x,y)}
  const trees:Pair[]=[]
  for(const [x,y] of s.woods){
   if(dist(river,x,y)<35)continue
@@ -185,17 +203,39 @@ export function landscape(s:Landscape):Terrain{
   let z=heights[Math.round((y+16)/8)*22+Math.round((x+32-Math.round((y+16)/8)%2*16)/32)]||0
   z=Math.max(0,z)
   if(dist(road,x,y-24-z)>28&&padDist(s,xy(x,y-20-z))>36)trees.push([x,y-z])
-  else if(dist(road,x,y-z)>26&&padDist(s,xy(x,y-z))>28)leaf(g,x,y-z,9,6,moss,int(6))
+  else if(dist(road,x,y-z)>26&&padDist(s,xy(x,y-z))>28){if(biome){if(x%3)smallRock(g,x,y-z,biome,x+y)}else leaf(g,x,y-z,9,6,moss,int(6))}
  }
- trees.sort((a,b)=>a[1]-b[1]).forEach(([x,y],i)=>tree(g,x,y,i%6))
+ trees.sort((a,b)=>a[1]-b[1]).forEach(([x,y],i)=>biome?outcrop(g,x,y,biome,i%6):tree(g,x,y,i%6))
  for(const [x,y] of s.pads)pad(g,x,y)
- return {base:g.canvas,ripples:ripples.filter(([x,y])=>dist(road,x,y)>17&&dist(river,x,y)<23),trees}
+ return {base:g.canvas,biome,detour,ripples:ripples.filter(([x,y])=>dist(road,x,y)>17&&dist(river,x,y)<23),trees}
 }
-export function drawLand(g:Ctx,scene:Terrain,t:number){
+export function drawLand(g:Ctx,scene:Terrain,t:number,diverted=false){
  g.drawImage(scene.base,0,0)
+ const type=scene.biome,water=regions[type].liquid
+ for(const [i,[x,y]] of scene.detour.entries()){
+  diamond(g,x,y,3,diverted?'#1a5d54':'#684133',2)
+  if(diverted||i%3===0)diamond(g,x,y-1,2,diverted?(i+Math.floor(t/4))%6?'#5eeac8':'#ffffdb':'#ebba71',1)
+ }
  for(let i=0;i<scene.ripples.length;i++){
   const [x,y]=scene.ripples[i],a=(Math.floor(t/7)+i*13)%20
+  if(type===3){
+    if(a<9){
+     rect(g,x,y,1,1,water[6])
+     if(a===3||a===4){rect(g,x-1,y,3,1,water[5]);rect(g,x,y-1,1,3,water[6])}
+    }
+    continue
+  }
   if(a>13) continue
+  if(type===2){
+   diamond(g,x-3+a*.35,y,1+Math.floor(a/4),water[a<7?5:3],2)
+   if(a>7)rect(g,x+2,y+7-a,2,2,water[6])
+   continue
+  }
+  if(type===1&&i%5===1){
+   if(a<7)rect(g,x,y-14+a*2,1,3,water[6])
+   else{diamond(g,x,y,Math.round((a-7)*.85)+1,water[4],2);rect(g,x-1,y,3,1,water[3])}
+   continue
+  }
   line(g,x+a-10,y,x+a-6,y-2,water[a<8?5:4])
   rect(g,x+a-5,y-2,3,1,water[5])
   if(a<8)rect(g,x+a-4,y-3,2,1,water[6])

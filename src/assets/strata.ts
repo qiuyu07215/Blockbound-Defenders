@@ -1,0 +1,184 @@
+import {box,bronze,diamond,gold,grass,ice,indigo,iron,line,moss,pal,poly,rect,rock,scarlet,sea,shade,soil,stamp,timber,type Ctx,type Palette} from './ink'
+import {shale,flame,dusk} from './bestiary'
+
+export const water=pal('163c6c 205486 296baf 3282c4 3a9dd4 66c9e4 a1efed')
+const soilPath=pal('6b4733 975b37 af7340 c68b4e d4a260 e3b775 edc988')
+const cavern=pal('0e1525 1c2535 283745 354959 41596a 53697a 7491a0')
+const river=pal('0a2737 0f3748 0d4456 125970 197589 3ba6b3 96fff4')
+const shalePath=pal('202333 394050 626674 818087 a19c96 bdb4a6 e1d2b2')
+const ash=pal('210f1c 331d2b 472635 5f3240 773f44 8c4c46 b4694a')
+const lava=pal('621829 8e201c c53117 e64e16 f9751c ffa624 ffe688')
+const slag=pal('291626 3b2135 512739 6a3741 8f4944 ad5e4b d29663')
+const basalt=pal('100f1a 251e2d 382c3b 4f3c4b 6c5059 977070 cb9474')
+const emberTrail=pal('2c1723 491e22 7d3a2a b35d38 da8950 f2b572 ffd997')
+const island=pal('1a1634 262042 323160 47447a 56568d 706ba0 908cc0')
+const sky=pal('0e0c22 110f26 171534 1f1b42 292351 5a5088 f2d7ff')
+const moonstone=pal('241934 483663 79619b 9d84b6 bfa8ca e6cce2 ffe9ed')
+const plum=pal('2a152a 521f35 7c2634 a93535 d45039 f78645 ffce74')
+const jade=pal('12283b 1a4050 266865 31877a 4da68d 77d4ad c3f0c3')
+export const regions=[
+ {floor:grass,wall:soil,trail:soilPath,liquid:water,bridge:timber,rock},
+ {floor:cavern,wall:shale,trail:shalePath,liquid:river,bridge:timber,rock:cavern},
+ {floor:ash,wall:basalt,trail:emberTrail,liquid:lava,bridge:basalt,rock:basalt},
+ {floor:island,wall:dusk,trail:moonstone,liquid:sky,bridge:indigo,rock:island}
+]
+
+// Six hand-composed seams on a 32 x 16 diamond. The floor has long joints,
+// a few short facets and occasional exposed ore instead of granular speckle.
+const scars=[
+ [[-9,-2,-2,1],[-2,1,4,-2],[4,-2,9,0]],
+ [[-7,2,-3,0],[-3,0,-3,-3],[-3,-3,-1,-4]],
+ [[-5,3,3,-1],[3,-1,7,1],[3,-1,1,-3]],
+ [[-10,1,-6,-1],[-6,-1,-6,-3],[1,3,8,0]],
+ [[2,-4,0,-3],[0,-3,5,0],[5,0,2,2]],
+ [[-5,-3,-1,-1],[-1,-1,1,-2],[1,-2,5,-1]]
+]
+export function stratum(g:Ctx,x:number,y:number,type:number,k:number){
+ const p=regions[type].floor
+ if(k%5===0){
+  line(g,x-16,y,x,y+7,p[2])
+  line(g,x,y+7,x+15,y,p[3])
+  line(g,x-12,y,x-1,y+5,p[5])
+ }
+ const vein=k%8===0
+ if(k%4===1)return
+ if(type===3&&k%3===0){
+  diamond(g,x-2,y,8,p[3],4)
+  diamond(g,x-2,y,6,p[4],3)
+  diamond(g,x-2,y,2,k%2?indigo[4]:p[5],1)
+  return
+ }
+ const cuts=scars[k%scars.length]
+ for(const [a,b,c,d] of cuts){
+  line(g,x+a,y+b+1,x+c,y+d+1,p[5])
+  line(g,x+a,y+b,x+c,y+d,vein?(type===1?sea[3]:type===2?flame[3]:indigo[3]):p[2])
+ }
+ if(vein){
+  const [a,b]=cuts[1]
+  rect(g,x+a-1,y+b,3,2,type===1?sea[4]:type===2?flame[4]:indigo[4])
+ }
+}
+
+export function shard(g:Ctx,x:number,y:number,h:number,r:number,p:Palette,tilt=0){
+ const u=x+tilt,v=y-h,d=Math.floor(r*.65)
+ poly(g,[[u,v],[u+r,v+r],[x+r,y],[x,y+d],[x-r,y],[u-r,v+r]],p[1])
+ poly(g,[[u,v+1],[u-1,v+r+1],[x,y+d-1],[x-r+1,y-1],[u-r+1,v+r]],p[4])
+ poly(g,[[u,v+1],[u+r-1,v+r],[u,v+r+2],[u-r+1,v+r]],p[5])
+ poly(g,[[u,v+r+2],[u+r-1,v+r+1],[x+r-1,y-1],[x,y+d-1]],p[3])
+ line(g,u,v+r+1,x,y+d-1,p[2])
+ line(g,u-2,v+r,u-2+Math.round((x-u)*.3),v+r+Math.floor(h/3),p[6])
+ rect(g,u,v+2,2,2,p[6])
+}
+function fungus(g:Ctx,x:number,y:number,h:number,p:Palette){
+ const r=Math.floor(.8*h)
+ box(g,x,y,Math.ceil(h*.32),h,shale,'stone')
+ box(g,x,y-h+1,r-1,3,ice,'plate')
+ for(let j=0;j<3;j++)box(g,x,y-h-2-j*3,r+2-j*3,4,p,'leaf',j+1)
+ for(const sign of [-1,1])rect(g,x+r*sign*.6,y-h-3,2,3,p[5])
+}
+function spike(g:Ctx,x:number,y:number,n:number,p:Palette,tint:Palette){
+ for(let i=0;i<n;i++){
+   const r=5+(n-i)*2
+   box(g,x,y-i*8,r,10,p,'stone',i*2)
+   if(i===n-2)box(g,x,y-i*8-4,r+1,2,tint,'plate')
+ }
+ box(g,x,y-8*n,5,7,p,'stone',2)
+ box(g,x,y-8*n-6,3,6,p,'stone')
+}
+function deadwood(g:Ctx,x:number,y:number,k:number){
+ box(g,x,y,6,32,basalt,'log',k)
+ for(const sign of [-1,1]){
+  const u=x+sign*11
+  line(g,x,y-13,u,y-24,basalt[0],6)
+  line(g,x-1,y-15,u-1,y-25,slag[4],3)
+  box(g,u,y-22,4,9,basalt,'log',k)
+  if(k%2||sign>0)box(g,u,y-30,12,10,plum,'leaf',k)
+ }
+ box(g,x+1,y-31,18,12,plum,'leaf',k+2)
+ box(g,x-1,y-41,12,7,plum,'leaf',3)
+ for(const sign of [-1,1]){
+  const u=x+14*sign
+  rect(g,u,y-32,2,10+(k%4)*2,plum[2])
+  rect(g,u,y-23+(k%4)*2,2,4,flame[4])
+ }
+}
+function moonArch(g:Ctx,x:number,y:number,k:number){
+ for(const s of [-1,1]){
+  box(g,x+s*11,y,10,7,dusk,'brick')
+  box(g,x+s*11,y-6,7,17+(s>0?14:0),island,'brick')
+  box(g,x+s*11,y-(s>0?23:9),8,3,gold,'plate')
+  box(g,x+s*11,y-(s>0?35:21),9,5,jade,'leaf',k)
+ }
+ shard(g,x+11,y-40,10,4,indigo)
+}
+export function outcrop(g:Ctx,x:number,y:number,type:number,k:number){
+ stamp(g,'outcrop'+type+'-'+k,x-37,y-82,74,100,u=>{
+   const a=37,b=82
+   shade(u,a,b,22)
+   if(type===1){
+    if(k%3===1){fungus(u,a+3,b-5,19,sea);fungus(u,a-12,b+2,10,indigo);fungus(u,a+11,b+4,9,sea)}
+    else if(k%3===0){spike(u,a-3,b,4+k%2,shale,sea);spike(u,a+9,b+3,2,cavern,iron)}
+    else{box(u,a,b,17,10,cavern,'stone',k);shard(u,a,b-5,32,9,sea,3);shard(u,a-9,b,18,6,ice,-5);shard(u,a+11,b,14,5,sea,4)}
+   }else if(type===2){
+    if(k%3===0||k===4)deadwood(u,a,b,k)
+    else if(k%3===1){spike(u,a,b,4,basalt,flame);spike(u,a-10,b+4,2,slag,bronze)}
+    else{
+     for(const [dx,dy,h] of [[-10,-4,31],[3,-2,47],[12,0,24],[0,6,15]]){
+      box(u,a+dx,b+dy,9,h,basalt,'stone',k)
+      box(u,a+dx,b+dy-h,9,3,slag,'plate')
+      diamond(u,a+dx,b+dy-h-2,6,flame[3+k%2],3)
+     }
+    }
+   }else{
+    if(k%3===1)moonArch(u,a,b,k)
+    else{
+     box(u,a,b,16,6,dusk,'stone',k)
+     shard(u,a,b-2,46,10,k%2?ice:indigo,-3)
+     shard(u,a-9,b+2,23,7,indigo,-8)
+     shard(u,a+12,b-3,28,6,k%2?indigo:sea,6)
+     for(const j of [-1,1])box(u,a+19*j,b-23-j*8,4,5,island,'brick')
+    }
+   }
+ })
+}
+
+export function smallRock(g:Ctx,x:number,y:number,type:number,k:number){
+ const p=type===1?sea:type===2?flame:indigo
+ const stone=regions[type].rock
+ box(g,x-3,y,7,4,stone,'stone',k%8)
+ box(g,x+5,y+1,4,5,stone,'stone',k%4)
+ if(type===1&&k%3===1){
+  rect(g,x-1,y-13,2,9,sea[2])
+  box(g,x,y-11,5,4,sea,'plate')
+  return
+ }
+ if(type===2&&k%3===2){
+  rect(g,x-4,y-3,7,1,flame[3])
+  rect(g,x-1,y-6,1,4,flame[4])
+ }else shard(g,x-2,y-2,9+k%6,4,p,k%4-2)
+}
+export function floorDetail(g:Ctx,x:number,y:number,k:number,type:number,rare:boolean){
+ const p=type===1?sea:type===2?flame:indigo
+ const stone=regions[type].floor
+ if(type===1&&rare){
+  for(const n of [0,1]){
+    rect(g,x+n*4,y-3-n*2,2,4+n*2,stone[2])
+    diamond(g,x+n*4+1,y-3-n*2,3,sea[3+n],2)
+    rect(g,x+n*4,y-4-n*2,2,1,sea[5])
+  }
+  return
+ }
+ if(type===2){
+  if(rare)box(g,x,y,3,4+k%4,basalt,'stone')
+  line(g,x-3,y-1,x+2,y+1,k%2?scarlet[2]:slag[3])
+  rect(g,x-1,y,2,1,p[k%4?3:5])
+ }else{
+  diamond(g,x,y+1,3,stone[2],2)
+  diamond(g,x,y,3,stone[5],2)
+  if(rare||k%5===0)rect(g,x-1,y-1,2,2,p[4+k%2])
+ }
+ if(type===3&&rare){
+  for(const s of [-1,1])line(g,x,y,x+s*3,y-4,moss[4],2)
+  diamond(g,x,y-6,3,indigo[5],3)
+ }
+}

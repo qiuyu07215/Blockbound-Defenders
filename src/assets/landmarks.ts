@@ -1,5 +1,6 @@
 import {box,bronze,diamond,gold,iron,line,moss,rect,rock,scarlet,sea,shade,stamp,timber,type Ctx,type Palette} from './ink'
 import {banner,wheel} from './towers'
+import {deepMarks} from './relics'
 import {windmill} from './scenery'
 
 function shingle(g:Ctx,x:number,y:number,r:number,p:Palette){
@@ -109,7 +110,7 @@ function ramparts(g:Ctx,x:number,y:number,k:number){
  box(g,x,y-29,11,9,rock,'plate')
  diamond(g,x,y-27,4,scarlet[4],6)
 }
-const landmarks:Record<string,(g:Ctx,x:number,y:number,k:number)=>void>={pine:lodge,village:bazaar,pit:minehead,ravine:rigging,bastion:ramparts}
+const landmarks:Record<string,(g:Ctx,x:number,y:number,k:number)=>void>={pine:lodge,village:bazaar,pit:minehead,ravine:rigging,bastion:ramparts,...deepMarks}
 export function landmark(g:Ctx,key:string,x:number,y:number,t:number){
  if(key==='mill')return windmill(g,x,y,t)
  const draw=landmarks[key]
