@@ -1,6 +1,6 @@
 {
   "repo": "qiuyu07215/Pixel-Art-Library",
-  "rev": "4094f808e3abc49a80160c851018a2081233ded4",
+  "rev": "e841c87ffabe8d59eb7446096352ee1552128573",
   "entries": [
     {
       "id": "wood",
@@ -291,6 +291,206 @@
       "sizes": [
         16
       ]
+    },
+    {
+      "id": "bbHeart",
+      "key": "blockbound:gate_life",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbGem",
+      "key": "blockbound:verdant_shard",
+      "kind": "mineral",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbFlag",
+      "key": "blockbound:wave_standard",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbStar",
+      "key": "blockbound:merit_star",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbBow",
+      "key": "blockbound:field_bow",
+      "kind": "tool",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbBolt",
+      "key": "blockbound:siege_bolt",
+      "kind": "tool",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbOre",
+      "key": "blockbound:rift_stone",
+      "kind": "mineral",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbFlame",
+      "key": "blockbound:magma_flare",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbRune",
+      "key": "blockbound:echo_rune",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbIce",
+      "key": "blockbound:rime_crystal",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbRed",
+      "key": "blockbound:flux_cell",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbPrism",
+      "key": "blockbound:levity_prism",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbAnvil",
+      "key": "blockbound:forge_anvil",
+      "kind": "tool",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbTarget",
+      "key": "blockbound:focus_mark",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbSpark",
+      "key": "blockbound:arc_flash",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbWind",
+      "key": "blockbound:tail_wind",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbPotion",
+      "key": "blockbound:briar_flask",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbWeb",
+      "key": "blockbound:trap_silk",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbCrack",
+      "key": "blockbound:split_slab",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbCap",
+      "key": "blockbound:blast_cap",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbSun",
+      "key": "blockbound:beacon_sun",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbBomb",
+      "key": "blockbound:blast_charge",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbSell",
+      "key": "blockbound:salvage_purse",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbBook",
+      "key": "blockbound:field_guide",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "bbLock",
+      "key": "blockbound:brass_lock",
+      "kind": "utility",
+      "sizes": [
+        16
+      ]
     }
   ],
   "blobs": {
@@ -338,6 +538,31 @@
     "assets/icons/craftiverse/16/cinder_echo.png": "650c1aff2d46f6f11aade6737ba8661c7c2ae18c",
     "assets/icons/craftiverse/16/sky_lens.png": "86d5aeed2be3a7c3d1bb492bbd81a4d13ae46443",
     "assets/icons/craftiverse/16/ancient_chime.png": "befaf009439f43c7e408d6f3d62be60dae813572",
-    "assets/icons/craftiverse/16/gale_plume.png": "783a6a29a503905f9b56766ad3c5f5eb5f31f6cb"
+    "assets/icons/craftiverse/16/gale_plume.png": "783a6a29a503905f9b56766ad3c5f5eb5f31f6cb",
+    "assets/icons/blockbound/16/gate_life.png": "94cf4d7609612327bd6d4cddee24831e5fe8ff4f",
+    "assets/icons/blockbound/16/verdant_shard.png": "cdece21137ea88d4dc492c705212d99c5ee16f4f",
+    "assets/icons/blockbound/16/wave_standard.png": "287fa750dbc1b498541854584af007b3a3ecdbd1",
+    "assets/icons/blockbound/16/merit_star.png": "e9f260471e614817ceaf5c7deff1c08d399fb1ae",
+    "assets/icons/blockbound/16/field_bow.png": "fd0ba06e68be3f707529ad3deea92fa3e9db34db",
+    "assets/icons/blockbound/16/siege_bolt.png": "b69f5329f8ddb9a27c2fb57a6048e4f40a75a3ea",
+    "assets/icons/blockbound/16/rift_stone.png": "385ef2b9e46955277078e2e3c757367dc3af382d",
+    "assets/icons/blockbound/16/magma_flare.png": "d013eeafec5b4dadc79097c6796eecef9f8ac4f5",
+    "assets/icons/blockbound/16/echo_rune.png": "c787f9978e5cc4fdf25b1350f0daa0a20ab1711b",
+    "assets/icons/blockbound/16/rime_crystal.png": "2247bcfcd40ae5a0e9b318bdba2edd1095a7f64f",
+    "assets/icons/blockbound/16/flux_cell.png": "3b1b0907499897b4c3a3626d3ebf8c97ec902e8c",
+    "assets/icons/blockbound/16/levity_prism.png": "3ef5222117df91c49fe68ba99cda62d46a1dd4c7",
+    "assets/icons/blockbound/16/forge_anvil.png": "2d358063ced8ea40fb7aa09276b2bf21c2e0976b",
+    "assets/icons/blockbound/16/focus_mark.png": "99efbe1775e51e7f6543014af60575247b5d3cf6",
+    "assets/icons/blockbound/16/arc_flash.png": "40934630d1845e954acb081900256785f620b987",
+    "assets/icons/blockbound/16/tail_wind.png": "041bbbc4d4f942b60a21841a1378ad5b61ad2124",
+    "assets/icons/blockbound/16/briar_flask.png": "97cc661854e53d3f3c31420417bd63ffa2d46d35",
+    "assets/icons/blockbound/16/trap_silk.png": "c56b56fa377f11482e2b6c7413f69dc9e1c00522",
+    "assets/icons/blockbound/16/split_slab.png": "a9aaffead754a421d8ee298f52fed70f1968f181",
+    "assets/icons/blockbound/16/blast_cap.png": "951fb56a51c06e82c173a1ca97dcd31c319d9296",
+    "assets/icons/blockbound/16/beacon_sun.png": "9eec7ad2b7d86dfcd944c80c756c9befc8eef812",
+    "assets/icons/blockbound/16/blast_charge.png": "83c5ac0708401ec6852bc6cf953fc0e80975264c",
+    "assets/icons/blockbound/16/salvage_purse.png": "7cbd87f700b41e2d4a4052f9ae8e13eea4716fe6",
+    "assets/icons/blockbound/16/field_guide.png": "a7a013700b6b698ec0efc5c31e26ab8490ee289f",
+    "assets/icons/blockbound/16/brass_lock.png": "337a91bafb8636cd2d0374def739324afe5d0ae4"
   }
 }

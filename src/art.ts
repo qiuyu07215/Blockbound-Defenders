@@ -4,7 +4,7 @@ import {surface} from './assets/ink'
 import {artSample} from './view/sample'
 
 import {rect,type Ctx} from './assets/ink'
-import {icon,patterns} from './assets/icons'
+import {icon,imported} from './assets/icons'
 import {tower} from './assets/towers'
 import {unit} from './assets/units'
 import {lib} from './data/library'
@@ -13,7 +13,7 @@ import {label,panel,tip,cream} from './view/ui'
 
 const nav=document.querySelector('nav')!
 const main=document.querySelector('main')!
-const items=[...Object.keys(patterns),'gear','shield','pause','fast','play','rune','ice','red','bolt','prism','anvil','target','spark','wind','echo','potion','web','feather','crack','cap','fang','sun','bomb','plus','close','up','back','next','down','check','minus','sell','book','lock']
+const items=[...Object.keys(imported),'pause','fast','play','plus','close','up','back','next','down','check','minus']
 const available=lib.towers.all.map(t=>t.style)
 const creatures=[...lib.heroes.all.map(h=>h.look),'forge-guard','web-guard','barracks-guard',...lib.enemies.all.filter(e=>!e.boss&&e.key!=='giant').map(e=>e.look)]
 function grid(g:Ctx,x:number,y:number,w:number,h:number){
