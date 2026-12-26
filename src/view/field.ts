@@ -138,11 +138,12 @@ function building(g:Ctx,t:Tower,tick:number){
 export class FieldView{
  readonly scene
  constructor(readonly b:Battle){this.scene=landscape(b.level)}
- paint(g:Ctx,time:number,showHp:boolean,particles=true){
+ paint(g:Ctx,time:number,showHp:boolean,particles=true,showRoute=false){
  const b=this.b,t=b.tick
  drawLand(g,this.scene,time,b.sites.some(s=>s.def.kind==='fork'&&s.on))
  const {level}=b
  landmark(g,level.landmark,...level.landPos,time)
+ if(showRoute)this.arrows(g,time)
  const gates=new Set<string>()
  for(const path of b.routes.slice(0,level.routes.length)){
   const start=path.at(36),end=path.at(path.length-42)
@@ -183,6 +184,23 @@ export class FieldView{
  for(const a of batch)a.draw()
  for(const q of b.shots)projectile(g,q,t)
  for(const f of b.fx)if(particles||f.text||f.size>=18)drawFx(g,f,t)
+ }
+ private arrows(g:Ctx,t:number){
+  const {b}=this
+  const fork=b.sites.find(s=>s.def.kind==='fork'&&s.on)
+  for(let i=0;i<b.level.routes.length;i++){
+    const path=fork&&(fork.def.route??0)===i?b.routes.at(-1)!:b.routes[i]
+    const color=[cream,sky,mint][i%3]
+    for(let s=36+Math.floor(t*.8)%52;s<path.length-36;s+=52){
+      const a=path.at(s),q=path.at(s+5)
+      const dx=q.x-a.x,dy=q.y-a.y
+      for(const n of [-1,1]){
+        const x=a.x-dx+n*dy*.7,y=a.y-dy-n*dx*.7
+        line(g,x,y,a.x,a.y,'#20192c',4)
+        line(g,x,y,a.x,a.y,color,2)
+      }
+    }
+  }
  }
  rally(g:Ctx,p:Point){banner(g,p.x,p.y-14,['#2e2022','#225f61','#397d67','#54ba76','#9ee096','#d5fad6'])}
 }

@@ -9,6 +9,7 @@ const shalePath=pal('202333 394050 626674 818087 a19c96 bdb4a6 e1d2b2')
 const ash=pal('210f1c 331d2b 472635 5f3240 773f44 8c4c46 b4694a')
 const lava=pal('621829 8e201c c53117 e64e16 f9751c ffa624 ffe688')
 const slag=pal('291626 3b2135 512739 6a3741 8f4944 ad5e4b d29663')
+const ironwood=pal('211a26 322434 53384a 8d5546 ad7053 e2a874 ffcb8f')
 const basalt=pal('100f1a 251e2d 382c3b 4f3c4b 6c5059 977070 cb9474')
 const emberTrail=pal('2c1723 491e22 7d3a2a b35d38 da8950 f2b572 ffd997')
 const island=pal('1a1634 262042 323160 47447a 56568d 706ba0 908cc0')
@@ -19,7 +20,7 @@ const jade=pal('12283b 1a4050 266865 31877a 4da68d 77d4ad c3f0c3')
 export const regions=[
  {floor:grass,wall:soil,trail:soilPath,liquid:water,bridge:timber,rock},
  {floor:cavern,wall:shale,trail:shalePath,liquid:river,bridge:timber,rock:cavern},
- {floor:ash,wall:basalt,trail:emberTrail,liquid:lava,bridge:basalt,rock:basalt},
+ {floor:ash,wall:basalt,trail:emberTrail,liquid:lava,bridge:ironwood,rock:basalt},
  {floor:island,wall:dusk,trail:moonstone,liquid:sky,bridge:indigo,rock:island}
 ]
 

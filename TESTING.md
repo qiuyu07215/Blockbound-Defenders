@@ -17,3 +17,4 @@
 [第一章六张战场](docs/screenshots/chapter-1.png)与[山主预警](docs/screenshots/chief-warden.png)。首领复核先在无界面模拟中以真实输入推进，再从预警倒计时剩余 38 个逻辑步的记录在 Chrome 中继续。验证战术暂停、首领键、时刻，恢复后等待预警结束。该用例不代表整章在浏览器中从头手动通关。
 
 [第二章战场](docs/screenshots/chapter-2.png)与[守望者预警](docs/screenshots/chief-oracle.png)。两章连续载入不同预警存档，验证页面退出保存不能倒写先前记录。补充 Vitest 复现同槽写入冲突、备份恢复、未来版本及损坏保护、旧版迁移与坏回放隔离。不同页面真正同时写入的原子性不在 Web Storage 保证之内。
+[第三章战场](docs/screenshots/chapter-3.png)与[熔炉巨像预警](docs/screenshots/chief-foundry.png)。拉开路线后重新生成并检查整章图板，在 Chrome 续战验证三个首领的技能预警，另测地基、暂停、倍速、重试和英雄。

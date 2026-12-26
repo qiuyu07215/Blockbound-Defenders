@@ -106,7 +106,7 @@ export class Encounter{
  }
  paint(showHp=true,particles=true){
   const {ui,b}=this,g=ui.g
-  this.view.paint(g,b.tick,showHp,particles)
+  this.view.paint(g,b.phase==='ready'&&!this.paused?Math.floor(ui.time/40):b.tick,showHp,particles,ui.hover==='wave'||this.site>=0&&b.sites[this.site]?.def.kind==='fork')
   if(!this.playback&&!this.paused&&!b.ended){
     ui.register('ground',0,0,640,360,()=>this.aim())
     this.inputs()
