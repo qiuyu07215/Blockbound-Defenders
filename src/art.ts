@@ -15,7 +15,7 @@ const nav=document.querySelector('nav')!
 const main=document.querySelector('main')!
 const items=[...Object.keys(patterns),'gear','shield','pause','fast','play','rune','ice','red','bolt','prism','anvil','target','spark','wind','echo','potion','web','feather','crack','cap','fang','sun','bomb','plus','close','up','back','next','down','check','minus','sell','book','lock']
 const available=lib.towers.all.map(t=>t.style)
-const creatures=['knight','scout','mage','smith','forge-guard','web-guard','barracks-guard','mush','runner','tusk','wing','wolf','herb','shell','drum']
+const creatures=[...lib.heroes.all.map(h=>h.look),'forge-guard','web-guard','barracks-guard',...lib.enemies.all.filter(e=>!e.boss&&e.key!=='giant').map(e=>e.look)]
 function grid(g:Ctx,x:number,y:number,w:number,h:number){
  rect(g,x,y,w-2,h-2,'#414452')
  for(let j=0;j<h-2;j+=8)for(let i=0;i<w-2;i+=8)if(((i+j)/8)%2)rect(g,x+i,y+j,Math.min(w-i-2,8),Math.min(h-j-2,8),'#484b59')
@@ -31,13 +31,18 @@ function towerSheet(){
  })
  return p
 }
-function unitSheet(){
- const p=surface(700,creatures.length*57)
- creatures.forEach((key,i)=>{
-  label(p,12,28+i*57,key,cream)
+function unitSheet(big=false){
+ const list=big?['giant',...lib.enemies.all.filter(e=>e.boss).map(e=>e.look)]:creatures
+ const h=big?100:57,w=big?100:75
+ const p=surface(130+6*w,list.length*h+24)
+ for(const [j,s] of ['迈步','前移','换步','后移','蓄力','出击'].entries())label(p,130+w*j+w/2,12,s,cream,'center')
+ list.forEach((key,i)=>{
+  const y=24+h*i
+  label(p,12,y+15,key,cream)
+  label(p,12,y+33,lib.enemies.has(key)?lib.enemies.get(key).name:lib.heroes.has(key)?lib.heroes.get(key).name:'守卫')
   for(let j=0;j<6;j++){
-    grid(p,130+j*94,i*57,94,57)
-    unit(p,177+j*94,i*57+44,key,j>=4&&i>6?j-4:j)
+    grid(p,130+j*w,y,w,h)
+    unit(p,130+w*j+w/2,y+(big?84:44),key,j)
   }
  })
  return p
@@ -70,7 +75,7 @@ function materials(){
  })
  return p
 }
-const views:Record<string,()=>Ctx>={'素材库':materials,'样板':()=>{const p=surface();artSample()(p,6);return p},'物品':iconSheet,'塔楼':towerSheet,'单位':unitSheet,'控件':controlSheet}
+const views:Record<string,()=>Ctx>={'样板':()=>{const p=surface();artSample()(p,6);return p},'物品':iconSheet,'素材库':materials,'塔楼':towerSheet,'单位':unitSheet,'首领':()=>unitSheet(true),'控件':controlSheet}
 let pen:Ctx
 let zoom=1
 function show(k:number){

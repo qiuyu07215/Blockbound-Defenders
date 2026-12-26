@@ -8,3 +8,6 @@
 - 根目录类型检查、构建、7 项 Vitest 及 7 项 Chrome Playwright 通过，Playwright 用时 3.6 分钟。首关击败 72、突破 0，回放的时刻、余钱、击败数一致。重新开局不建塔后战败。两档尺寸验证菜单、编队、真实点击、刷新续战、音量设置、切槽、导入导出和重置。专用于菜单核对的星辉样本不参与战役通关。
 - [主菜单](docs/screenshots/game.png) · [编队](docs/screenshots/loadout-1366.png) · [战斗](docs/screenshots/defense.png) · [胜利](docs/screenshots/victory.png) · [战败](docs/screenshots/loss.png)
 - 两套合法初始编队在三关双难度完成 12 场无界面通关，逐场重放校验资源、统计和剩余生命。见 BALANCE.md。
+## 生物与塔的绘制回归
+
+运行 `npm run art:check -- --details`。实际在 Chrome 向外扩出 16 像素后重绘 210 个单位画格、192 个塔画格，检查裁切、透明色、色数、空画格与不同种类或等级重复的图像。2026-12-26 复核最小外边距分别为 1、1、2 像素，各类单格可见色最多 29、34、43。复看[小型单位](docs/screenshots/units.png)、[大型单位](docs/screenshots/bosses.png)和[塔升级](docs/screenshots/towers.png)。首领关卡的实战检查另计。

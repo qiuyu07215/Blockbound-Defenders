@@ -10,6 +10,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "e2e": "playwright test",
+    "art:check": "tsx scripts/art-check.ts",
     "balance": "tsx scripts/balance.ts",
     "format": "prettier --write src tests e2e scripts *.ts *.html",
     "check": "prettier --check src tests e2e scripts *.ts *.html"

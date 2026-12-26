@@ -72,7 +72,7 @@ function watch(g:Ctx,lv:number,a:number){
   box(g,x,deck-15-j*2,r,2,roof,'plate')
  }
  box(g,x,deck-23-2*lv,5,3,lv>2?gold:timber,'plate')
- if(lv>=2)banner(g,x,deck-36-2*lv,scarlet,a)
+ if(lv>=2)banner(g,x,deck-34-2*lv,scarlet,a)
  if(lv>=3)for(const dx of [-17,17]){
   box(g,x+dx,deck-13,4,6,iron,'plate')
   gem(g,x+dx,deck-21,3,lv===4?gold:sea)
@@ -130,8 +130,11 @@ function machine(g:Ctx,lv:number,a:number){
 export function tower(g:Ctx,x:number,y:number,key:string,lv:number,a=0,scale=1){
  stamp(g,'tower'+key+lv+':'+a,x-48*scale,y-76*scale,96,96,u=>{
   shade(u,48,77,24)
-  if(key==='bow')watch(u,lv,a)
-  else if(key==='red')machine(u,lv,a)
-  else extraTower(u,key,lv,a)
+  drawTower(u,key,lv,a)
  },scale)
+}
+export function drawTower(u:Ctx,key:string,lv:number,a=0){
+ if(key==='bow')watch(u,lv,a)
+ else if(key==='red')machine(u,lv,a)
+ else extraTower(u,key,lv,a)
 }

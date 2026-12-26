@@ -1,5 +1,7 @@
 import {indigo,ice,timber,bronze,gold,iron,line,moss,pal,pixels,rect,scarlet,sea,shade,stamp,type Ctx,type Palette} from './ink'
 import {cube,joint,plates,sides,topFleck} from './voxel'
+import {large} from './champions'
+import {fieldBeast} from './bestiary'
 const skin=pal('41232b 81432e ad6542 da8551 f2a464 fdc48a ffe8ba')
 const hide=pal('201921 3b2831 5d3432 854636 b0653e d79852 eac279')
 export function shield(g:Ctx,x:number,y:number,p:Palette){
@@ -55,7 +57,7 @@ function smith(g:Ctx,k:number){
  cube(g,24,y-29,16,3,7,gold,'55555544/43433332/33222322')
  cube(g,24,y-31,12,3,6,bronze,plates)
  cube(g,24,y-31,5,5,2,iron.concat(ice),'4554/5dd5/5cc5/2332')
- const x=k===4?14:k===5?5:9
+ const x=k===4?14:k===5?6:9
  const h=k===5?y-10:y-22
  line(g,15,y-6,x,h,iron[0],5);line(g,15,y-6,x,h,iron[4],3)
  cube(g,x,h+1,7,5,3,iron,plates)
@@ -109,7 +111,8 @@ function walker(g:Ctx,k:number,body:Palette,head:Palette,mask:string,armor:boole
  cube(g,31,y-9,5,10,3,body,armor?plates:joint,-stride,sides)
  cube(g,24,y-19,12,12,6,head,mask,0,'3333/3233/2322/2323/3222/2212/1222/1112',topFleck)
 }
-export function unitHeight(key:string){return ({runner:39,knight:45,mush:30,tusk:37,mage:44,smith:43,scout:44,wing:29,shell:26,wolf:33,'web-guard':24} as Record<string,number>)[key]??41}
+export function unitHeight(key:string){return ({runner:39,knight:45,mush:30,tusk:37,mage:44,smith:43,scout:44,wing:35,shell:26,wolf:33,'web-guard':24,slab:41,mole:29,wisp:45,mite:31,bull:40,coal:42,bat:44,vine:43,frostling:36,ray:38,swift:44,giant:70,warden:84,oracle:82,foundry:82,regent:83} as Record<string,number>)[key]??43}
+export function unitSize(key:string){return large[key]?96:48}
 function runner(g:Ctx,k:number){
  const hood=scarlet.concat(face)
  walker(g,k,scarlet,hood.concat(gold),'34444432/44333333/32eeee23/3abbbaa3/2feaaef2/29abba92/28a99a82/22111122',false,'43233234/33211233/23bbc332/323bb332/333bb333/11155111/32211223/22222222')
@@ -129,7 +132,7 @@ function tusk(g:Ctx,k:number){
  cube(g,10,y-26,4,5,2,hide,'4333/3422/1222')
  cube(g,24,y-25,4,5,2,hide,'3433/3322/2222')
  cube(g,11,y-9,10,6,5,skin,'444334/411114/301103/311113/222222')
- for(const x of [4,17]){
+ for(const x of [5,17]){
   cube(g,x,y-8,3,7,2,gold,'66/66/65/55/54/44')
   cube(g,x-1,y-14,2,3,1,gold,'66')
  }
@@ -139,8 +142,8 @@ function knight(g:Ctx,k:number){
  walker(g,k,iron,helm,'444bb444/545cc454/343bb343/abccccba/30000003/36l00l63/43433434/23222232',true,'34444443/45433454/34433443/34455443/32233223/11155111/33344333/12222221')
  const y=39-(k%2)
  cube(g,25,y-34,5,4,3,sea,'5554/4433/2322')
- cube(g,29,y-35,6,4,3,sea,'454555/434443/322232')
- const x=k===5?2:k===4?15:9-k%2,z=k===5?y-12:k===4?y-26:y-21
+ cube(g,29,y-34,6,4,3,sea,'454555/434443/322232')
+ const x=k===5?3:k===4?15:9-k%2,z=k===5?y-12:k===4?y-26:y-21
  line(g,14,y-9,x,z,iron[0],4)
  line(g,14,y-9,x,z,iron[5],2)
  if(k===5)line(g,11,y-14,10,y-7,gold[4],2)
@@ -159,7 +162,7 @@ function automaton(g:Ctx,k:number){
  cube(g,28,y-30,3,4,2,bronze,plates)
 }
 function hawk(g:Ctx,k:number,p:Palette=timber){
- const v=31-(k%2)*2
+ const v=31-[0,2,1,3,4,-2][k]
  for(const s of [-1,1]){
   for(let j=0;j<3;j++){
    const x=24+s*(8+j*4)
@@ -193,28 +196,45 @@ function turtle(g:Ctx,k:number){
  cube(g,27,y-11,14,8,6,ice,'434434/433343/232323/342334/222222',0,sides,topFleck)
  cube(g,13,y-5,9,7,4,moss,'33344333/31133113/33333333/32233223/22222222')
 }
-export function unit(g:Ctx,x:number,y:number,key:string,k=0,scale=1,mirror=false){
- const r=key==='tusk'?16:10
- shade(g,x,y,r*scale)
- stamp(g,'unit'+key+k,x-24*scale,y-40*scale,48,48,u=>{
+export function drawBody(u:Ctx,key:string,k:number){
+  if(large[key]){large[key](u,k);return}
+  const gait = k>=4?[3,1][k-4]:k
+  const lunging=['mush','runner','tusk','wolf','herb','shell','drum','forge-guard'].includes(key)
+  u.save()
+  u.translate(0,3)
+  if(k>=4&&lunging)u.translate(k===4?2:-2,k===4?-1:1)
   switch(key){
    case 'scout':scout(u,k);break
    case 'mage':mage(u,k);break
    case 'smith':smith(u,k);break
    case 'web-guard':spider(u,k);break
    case 'barracks-guard':lancer(u,k);break
-   case 'mush':mush(u,k);break
+   case 'mush':mush(u,gait);break
    case 'runner':runner(u,k);break
-   case 'tusk':tusk(u,k);break
+   case 'tusk':tusk(u,gait);break
    case 'knight':knight(u,k);break
-   case 'forge-guard':automaton(u,k);break
+   case 'forge-guard':automaton(u,gait);break
    case 'wing':hawk(u,k);break
-   case 'wolf':hound(u,k);break
-   case 'herb':medic(u,k);break
-   case 'shell':turtle(u,k);break
-   case 'drum':walker(u,k,bronze,hide,'43222234/33222233/33111133/35000053/34344343/43322334/33233233/22222222',false,plates);cube(u,15,34,12,10,5,scarlet,plates);break
+   case 'wolf':hound(u,gait);break
+   case 'herb':medic(u,gait);break
+   case 'shell':turtle(u,gait);break
+   case 'drum':{
+    walker(u,k,bronze,hide,'43222234/33222233/33111133/35000053/34344343/43322334/33233233/22222222',false,plates)
+    cube(u,15,34,12,10,5,scarlet,plates)
+    cube(u,15,25,13,2,6,timber,plates)
+    const y=16+(k===5?7:gait*2)
+    line(u,29,27,13,y,gold[3],2);rect(u,11,y-2,4,4,iron[5])
+    break
+   }
+   default:fieldBeast(u,key,k)
   }
- },scale,mirror)
+  u.restore()
+}
+export function unit(g:Ctx,x:number,y:number,key:string,k=0,scale=1,mirror=false){
+ const size=unitSize(key),foot=size===96?82:43
+ const r=size===96?26:key==='tusk'||key==='bull'?16:10
+ shade(g,x,y,r*scale)
+ stamp(g,'unit'+key+k,x-size/2*scale,y-foot*scale,size,size,u=>drawBody(u,key,k),scale,mirror)
 }
 export function life(g:Ctx,x:number,y:number,pct:number,good=false,w=18){
  x=Math.round(x-w/2);y=Math.round(y)

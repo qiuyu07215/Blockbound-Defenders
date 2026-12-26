@@ -60,7 +60,7 @@ export function enemyTile(ui:Controls,id:string,x:number,y:number,width:number,k
  g.save()
  g.beginPath();g.rect(x+2,y+2,width-5,34);g.clip()
  const h=unitHeight(e.look)
- unit(g,x+Math.floor(width/2)+1,y+Math.max(34,h-1),e.look,0)
+ unit(g,x+Math.floor(width/2)+1,y+(h>60?h-18:Math.max(34,h-1)),e.look,0)
  g.restore()
  if(e.boss)rect(g,x+3,y+35,width-7,2,'#f79156')
 }

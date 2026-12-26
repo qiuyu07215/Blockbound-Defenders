@@ -15,7 +15,7 @@ test('视觉样板与游戏加载',async({page})=>{
  await expect(view).toHaveCSS('width','2560px')
  await view.screenshot({path:'test-results/sample-4.png'})
  await page.getByRole('button',{name:'2×'}).click()
- for(const tab of ['塔楼','单位','物品','控件']){
+ for(const tab of ['塔楼','单位','首领','物品','控件']){
  await page.getByRole('button',{name:tab}).click()
  await view.screenshot({path:'test-results/'+tab+'.png'})
  }

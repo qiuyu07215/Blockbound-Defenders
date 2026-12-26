@@ -141,7 +141,7 @@ function boss(b:Battle,e:Enemy){
  }
  if(e.warning===0&&e.special<=b.tick)e.warning=b.tick+55
  if(e.warning===0||b.tick<e.warning)return
- e.warning=0;e.special=b.tick+235-stage*28
+ e.warning=0;e.last=b.tick;e.special=b.tick+235-stage*28
  const trait=e.def.trait
  b.effect('nova',e,e,18,78)
  for(const a of b.allies)if(distance(a,e)<78)wound(b,a,(trait==='chief'?85:54)*stage)

@@ -83,7 +83,7 @@ export function projectile(g:Ctx,p:Projectile,tick:number){
 function enemy(g:Ctx,b:Battle,e:Enemy,showHp:boolean){
  const t=b.tick,p=e.def.look
  const moving=e.stop<=t&&!e.uidBlock
- const frame=e.last>t-6?2:moving?(Math.floor(t/5)+e.uid)%4:0
+ const frame=e.warning>t?4:e.last>t-6?5:moving?(Math.floor(t/5)+e.uid)%4:0
  const x=Math.round(e.x),y=Math.round(e.y),h=unitHeight(p)
  const lift=e.lift>t?11:0
  if(e.hidden||e.ghost)g.globalAlpha=e.ghost?.38:.57
