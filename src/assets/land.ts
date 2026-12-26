@@ -174,14 +174,18 @@ export function landscape(s:Landscape):Terrain{
   box(g,x,y+3,4,10,timber,'log')
   box(g,x,y-4,4,2,rock,'plate')
  }
- for(const [x,y] of s.props)boulder(g,x,y)
+ for(const [x,y] of s.props)if(dist(river,x,y)>33&&dist(road,x,y)>19&&padDist(s,xy(x,y))>22)boulder(g,x,y)
  const trees:Pair[]=[]
  for(const [x,y] of s.woods){
   if(dist(river,x,y)<35)continue
+  if('landPos' in s){
+   const [cx,cy]=s.landPos as Pair
+   if(Math.abs(x-cx)<52&&y>=cy-51&&y<=cy+67)continue
+  }
   let z=heights[Math.round((y+16)/8)*22+Math.round((x+32-Math.round((y+16)/8)%2*16)/32)]||0
   z=Math.max(0,z)
   if(dist(road,x,y-24-z)>28&&padDist(s,xy(x,y-20-z))>36)trees.push([x,y-z])
-  else leaf(g,x,y-z,9,6,moss,int(6))
+  else if(dist(road,x,y-z)>26&&padDist(s,xy(x,y-z))>28)leaf(g,x,y-z,9,6,moss,int(6))
  }
  trees.sort((a,b)=>a[1]-b[1]).forEach(([x,y],i)=>tree(g,x,y,i%6))
  for(const [x,y] of s.pads)pad(g,x,y)

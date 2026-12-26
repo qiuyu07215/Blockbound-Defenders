@@ -7,6 +7,10 @@ import {rect,type Ctx} from './assets/ink'
 import {icon,imported} from './assets/icons'
 import {tower} from './assets/towers'
 import {unit} from './assets/units'
+import {FieldView} from './view/field'
+import {Battle} from './core/battle'
+import {setup} from './core/state'
+import {chapterNames} from './data/types'
 import {lib} from './data/library'
 import {Art} from './assets/library'
 import {label,panel,tip,cream} from './view/ui'
@@ -76,6 +80,21 @@ function materials(){
  return p
 }
 const views:Record<string,()=>Ctx>={'样板':()=>{const p=surface();artSample()(p,6);return p},'物品':iconSheet,'素材库':materials,'塔楼':towerSheet,'单位':unitSheet,'首领':()=>unitSheet(true),'控件':controlSheet}
+function mapSheet(ch:number){
+ const list=lib.levels.all.filter(l=>l.chapter===ch)
+ const p=surface(1280,Math.ceil(list.length/2)*384)
+ for(const [i,l] of list.entries()){
+  const field=new FieldView(new Battle(setup(l.key,false,l.seed)))
+  const cell=surface()
+  field.paint(cell,12,false)
+  const x=(i%2)*640,y=Math.floor(i/2)*384
+  panel(p,x,y,640,24,'dark')
+  label(p,x+15,y+12,(l.index+1)+'  '+l.name+'    '+l.waves.length+' 波    '+l.routes.length+' 路    '+l.pads.length+' 个塔位',cream)
+  p.drawImage(cell.canvas,x,y+24)
+ }
+ return p
+}
+for(const [i,ch] of chapterNames.entries())if(lib.levels.all.some(l=>l.chapter===i))views[ch]=()=>mapSheet(i)
 let pen:Ctx
 let zoom=1
 function show(k:number){

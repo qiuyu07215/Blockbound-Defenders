@@ -3,7 +3,8 @@ import {banner,tower} from '../assets/towers'
 import {life,unit,unitHeight} from '../assets/units'
 import {icon} from '../assets/icons'
 import {diamond,line,oval,rect,shade,type Ctx} from '../assets/ink'
-import {gate,sign,siteSprite,windmill} from '../assets/scenery'
+import {landmark} from '../assets/landmarks'
+import {gate,sign,siteSprite} from '../assets/scenery'
 import {clamp,type Point} from '../core/math'
 import type {Battle} from '../core/battle'
 import type {Ally,Enemy,FX,Projectile,Tower} from '../core/state'
@@ -28,7 +29,11 @@ export function drawFx(g:Ctx,f:FX,tick:number){
  const {x,y,tx,ty,kind,life,size}=f
  const c=colors[kind]||'#fff6c4'
  const p=clamp((tick-f.born)/life,0,1)
- if(f.text){label(g,x,y-22-p*16,f.text,kind==='leak'?'#ff7a63':cream,'center');return}
+ if(f.text){
+  if(kind==='phase')return // The boss bar already names the current phase.
+  label(g,clamp(x,28,612),clamp(y-22-p*16,48,306),f.text,kind==='leak'?'#ff7a63':cream,'center')
+  return
+ }
  if(['beam','red','bolt','arrow','spark','curse','blink','claw','slash'].includes(kind)){
   const a=kind==='claw'||kind==='slash'||kind==='bolt'?12:0
   line(g,x,y-a,tx,ty-12,'#1c1a2977',3)
@@ -137,11 +142,14 @@ export class FieldView{
  const b=this.b,t=b.tick
  drawLand(g,this.scene,time)
  const {level}=b
- if(level.landmark==='mill')windmill(g,...level.landPos,time)
+ landmark(g,level.landmark,...level.landPos,time)
+ const gates=new Set<string>()
  for(const path of b.routes.slice(0,level.routes.length)){
   const start=path.at(36),end=path.at(path.length-42)
   sign(g,start.x,start.y-6,start.flip)
-  gate(g,clamp(end.x,23,612),end.y)
+  const key=Math.round(end.x)+','+Math.round(end.y)
+  if(!gates.has(key))gate(g,clamp(end.x,23,612),end.y)
+  gates.add(key)
   if(!b.wave)for(let i=0;i<4;i++){
    const p=path.at(43+(i*12+Math.floor(time*.55))%50)
    diamond(g,p.x,p.y,4,'#7e3d2e',3);diamond(g,p.x,p.y-1,3,cream,2)

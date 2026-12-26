@@ -228,6 +228,18 @@ export class Encounter{
  private hud(){
   const {ui,b}=this,g=ui.g
   resources(g,b.hp,b.coins,b.wave,b.level.waves.length)
+  const chief=b.enemies.find(e=>e.def.boss)
+  if(chief&&!this.mode){
+   const warning=chief.warning>b.tick
+   const move=({chief:'荆棘踩踏',deep:'回声封锁',ash:'熔壳震爆',rift:'空间扭曲'} as Record<string,string>)[chief.def.trait]
+   panel(g,176,6,272,28,'dark')
+   label(g,183,16,chief.def.name+' · '+['初阵','强袭','决战'][chief.phase-1],cream)
+   label(g,441,16,warning?move+' '+((chief.warning-b.tick)/25).toFixed(1)+'秒':Math.ceil(chief.hp)+' / '+chief.max,warning?'#ff9864':white,'right')
+   rect(g,183,24,258,5,'#452533')
+   const width=Math.max(0,Math.ceil(258*chief.hp/chief.max))
+   rect(g,183,24,width,5,'#bf302f');rect(g,183,24,width,2,warning?'#ffdc76':'#ff7150')
+   for(const n of [85,170])rect(g,183+n,23,2,7,'#291b31')
+  }
   const next=b.level.waves[b.wave],left=Math.ceil((b.next-b.tick)/25)
   const text=b.phase==='ready'?'召唤首波':!next?'最终波':b.canWave?'提前 +'+b.early:'出兵中'
   if(!this.playback){

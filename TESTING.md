@@ -13,3 +13,5 @@
 运行 `npm run art:check -- --details`。实际在 Chrome 向外扩出 16 像素后重绘 210 个单位画格、192 个塔画格，检查裁切、透明色、色数、空画格与不同种类或等级重复的图像。2026-12-26 复核最小外边距分别为 1、1、2 像素，各类单格可见色最多 29、34、43。复看[小型单位](docs/screenshots/units.png)、[大型单位](docs/screenshots/bosses.png)和[塔升级](docs/screenshots/towers.png)。首领关卡的实战检查另计。
 
 [第九批实机建造菜单](docs/screenshots/ring.png)采用素材库中的弓、齿轮、刻印、霜晶和红晶。第九批集成后 8 项 Vitest 和美术页、战场 2 项 Chrome 回归通过。图标测试检查 70 张 PNG 的 Git 对象、尺寸、类型、登记与引用一致性。
+
+[第一章六张战场](docs/screenshots/chapter-1.png)与[山主预警](docs/screenshots/chief-warden.png)。首领复核先在无界面模拟中以真实输入推进，再从预警倒计时剩余 38 个逻辑步的记录在 Chrome 中继续。验证战术暂停、首领键、时刻，恢复后等待预警结束。该用例不代表整章在浏览器中从头手动通关。

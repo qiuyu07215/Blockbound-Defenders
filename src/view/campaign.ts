@@ -1,4 +1,5 @@
 import {drawLand,landscape,type Terrain} from '../assets/land'
+import {landmark} from '../assets/landmarks'
 import {banner,tower} from '../assets/towers'
 import {icon} from '../assets/icons'
 import {diamond,line,rect,scarlet,sea,type Ctx} from '../assets/ink'
@@ -69,6 +70,7 @@ let cachedLevel:Level|undefined,preview:Terrain
 export function miniature(g:Ctx,l:Level){
  if(cachedLevel!==l){cachedLevel=l;preview=landscape(l)}
  g.drawImage(preview.base,31,69,320,180)
+ g.save();g.translate(31,69);g.scale(.5,.5);landmark(g,l.landmark,...l.landPos,0);g.restore()
  for(const route of l.routes){
  const [x,y]=route[0],[a,b]=route.at(-1)!
  line(g,31+Math.max(4,Math.min(314,x/2)),69+y/2,31+Math.max(4,Math.min(314,x/2)),75+y/2,'#ff8040',4)
