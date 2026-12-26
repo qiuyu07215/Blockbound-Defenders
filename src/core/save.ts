@@ -1,0 +1,196 @@
+import {lib} from '../data/library'
+import {heroSkillCost,techCost} from '../data/heroes'
+import {initialLoadout} from '../data/towers'
+import {clamp} from './math'
+import type {Config,Replay} from './state'
+import {Playback,type Battle} from './battle'
+
+export interface Options{sound:number;music:number;hp:boolean;tips:boolean;particles:boolean}
+export interface Profile{
+ version:3
+ stars:Record<string,number>
+ tech:Record<string,number>
+ builds:string[][]
+ active:number
+ hero:string
+ gear:string
+ training:Record<string,number[]>
+ level:string
+ hard:boolean
+ options:Options
+ last?:Replay
+ pending?:Replay
+}
+export function fresh():Profile{
+ return {version:3,stars:{},tech:{},active:0,hero:'knight',gear:'swift',training:{},level:'meadow',hard:false,
+ builds:[initialLoadout.slice(),['bolt','frost','bow','rune','forge'],['red','bolt','frost','rune','bow']],
+ options:{sound:3,music:1,hp:true,tips:true,particles:true}}
+}
+export const scoreKey=(level:string,hard:boolean)=>level+(hard?'@hard':'')
+export function totalStars(p:Profile){return Object.values(p.stars).reduce((a,b)=>a+b,0)}
+export function cleared(p:Profile){
+ let count=0
+ for(const l of lib.levels.all){
+  if(p.stars[l.key]||p.stars[scoreKey(l.key,true)])count++
+  else break
+ }
+ return count
+}
+export const levelOpen=(p:Profile,i:number)=>i<=cleared(p)
+export const unlocked=(p:Profile,key:string)=>lib.towers.has(key)&&lib.towers.get(key).unlock<=cleared(p)
+export function heroRank(p:Profile){return Math.min(13,1+Math.floor(totalStars(p)/4))}
+export const ranks=(p:Profile,key=p.hero)=>p.training[key]??[0,0,0,0]
+export function used(rs:number[]){return rs.reduce((sum,r)=>sum+r*(r+1)/2,0)}
+export const researchPoints=(p:Profile)=>totalStars(p)-used(Object.values(p.tech))
+export const trainingPoints=(p:Profile,key=p.hero)=>Math.min(24,1+Math.floor(totalStars(p)/2))-used(ranks(p,key))
+export function train(p:Profile,i:number){
+ const value=ranks(p).slice()
+ if(!Number.isInteger(i)||i<0||i>=4||value[i]>=3||heroSkillCost(value[i])>trainingPoints(p))return false
+ if(i===3&&value.slice(0,3).reduce((a,b)=>a+b,0)<3)return false
+ value[i]++;p.training[p.hero]=value;return true
+}
+export function research(p:Profile,key:string){
+ const t=lib.tech.get(key),rank=p.tech[key]||0
+ if(rank>=3||techCost(rank)>researchPoints(p)||t.requires&&!p.tech[t.requires])return false
+ p.tech[key]=rank+1
+ return true
+}
+export function configFor(p:Profile):Config{
+ const l=lib.levels.get(p.level)
+ if(!levelOpen(p,l.index)||p.builds[p.active].some(k=>!unlocked(p,k)))throw Error('关卡或编队尚未解锁')
+ return {level:p.level,hard:p.hard,hero:p.hero,gear:p.gear,rank:heroRank(p),seed:l.seed+173+(p.hard?3:0),
+ training:ranks(p).slice(),tech:{...p.tech},loadout:p.builds[p.active].slice()}
+}
+export function settle(p:Profile,b:Battle){
+ if(!b.ended)return ''
+ const key=scoreKey(b.config.level,b.config.hard)
+ const before=p.stars[key]??0
+ p.last=b.snapshot();p.pending=undefined
+ if(!b.stars)return '可在战前调整编队与英雄技能'
+ const old=cleared(p),gained=Math.max(0,b.stars-before)
+ p.stars[key]=Math.max(b.stars,before)
+ const unlock=lib.towers.all.find(t=>t.unlock>old&&t.unlock<=cleared(p))
+ const equipment=lib.gear.all.find(t=>t.unlock>old&&t.unlock<=cleared(p))
+ return gained?'获得 '+gained+' 星辉'+(unlock?'   新塔 '+unlock.name:'')+(equipment?'   '+equipment.name:''):'已保留此难度的最佳星级'
+}
+const integer=(v:unknown,cap:number)=>typeof v==='number'&&Number.isInteger(v)?clamp(v,0,cap):0
+const dict=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'?v as Record<string,unknown>:{}
+export function restore(record:Replay,visuals=false){
+ if(record.version!==1||!Number.isSafeInteger(record.end)||record.end<0||record.end>60000||record.events.length>30000)throw Error('回放格式不兼容')
+ const play=new Playback(record,visuals)
+ while(!play.done){
+  if(play.battle.phase==='ready')throw Error('回放缺少首波')
+  play.step()
+ }
+ if(play.battle.phase!==record.result||play.battle.tick!==record.end||play.cursor!==record.events.length)throw Error('战斗记录失效')
+ return play.battle
+}
+export function migrate(raw:unknown):Profile{
+ const data=dict(raw)
+ if(![1,2,3].includes(Number(data.version)))throw Error('存档版本无法识别')
+ const p=fresh()
+ const stars=dict(data.stars??data.scores)
+ for(const l of lib.levels.all){
+  for(const hard of [false,true]){
+    const key=scoreKey(l.key,hard),n=integer(stars[key],3)
+    if(n&&levelOpen(p,l.index))p.stars[key]=n
+  }
+ }
+ if(typeof data.hero==='string'&&lib.heroes.has(data.hero))p.hero=data.hero
+ if(typeof data.gear==='string'&&lib.gear.has(data.gear)&&lib.gear.get(data.gear).unlock<=cleared(p))p.gear=data.gear
+ if(typeof data.level==='string'&&lib.levels.has(data.level)&&levelOpen(p,lib.levels.get(data.level).index))p.level=data.level
+ p.hard=data.hard===true
+ const builds=Array.isArray(data.builds)?data.builds:[data.loadout]
+ p.builds=p.builds.map((def,i)=>{
+  const b=builds[i]
+  if(!Array.isArray(b))return def
+  return [...new Set(b.filter(k=>typeof k==='string'&&unlocked(p,k)))].slice(0,5)
+ })
+ p.active=integer(data.active,2)
+ for(const t of lib.tech.all){
+   const rank=integer(dict(data.tech)[t.key],3)
+   for(let i=0;i<rank;i++)research(p,t.key)
+ }
+ for(const h of lib.heroes.all){
+  const v=dict(data.training)[h.key]
+  if(Array.isArray(v)){
+    const ranks=[0,1,2,3].map(i=>integer(v[i],3))
+    p.training[h.key]=ranks
+    if(trainingPoints(p,h.key)<0||ranks[3]>0&&ranks[0]+ranks[1]+ranks[2]<3)delete p.training[h.key]
+  }
+ }
+ const opt=dict(data.options)
+ for(const k of ['music','sound'] as const)if(k in opt)p.options[k]=integer(opt[k],5)
+ for(const k of ['hp','tips','particles'] as const)if(k in opt)p.options[k]=opt[k]!==false
+ for(const k of ['last','pending'] as const){
+  const r=data[k] as Replay|undefined
+  if(!r)continue
+  try{
+    const c=r.config
+    if(!c||!lib.levels.has(c.level)||!levelOpen(p,lib.levels.get(c.level).index)||!lib.heroes.has(c.hero))continue
+    if(!Array.isArray(c.loadout)||c.loadout.some(k=>!unlocked(p,k)))continue
+    if(!Number.isInteger(c.rank)||c.rank<1||c.rank>heroRank(p)||!lib.gear.has(c.gear)||lib.gear.get(c.gear).unlock>cleared(p))continue
+    if(!Array.isArray(c.training)||c.training.length!==4||c.training.some(v=>v!==integer(v,3))||used(c.training)>Math.min(24,1+Math.floor(totalStars(p)/2)))continue
+    if(Object.values(c.tech).some(v=>v!==integer(v,3))||used(Object.values(c.tech))>totalStars(p))continue
+    const b=restore(r)
+    if(b.ended===(k==='last'))p[k]=r
+  }catch{continue}
+ }
+ return p
+}
+export interface StorageLike{getItem:(key:string)=>string|null;setItem:(key:string,value:string)=>void}
+export class SaveBook{
+ slot=0
+ data=fresh()
+ warning=''
+ private writeProtected=new Set<number>()
+ private badPrimary=new Set<number>()
+ readonly prefix='blockbound.'
+ constructor(private storage:StorageLike){
+  try{this.slot=integer(Number(storage.getItem(this.prefix+'active')),2);this.pick(this.slot)}catch{this.warning='存储不可用，进度仅在本次打开时有效'}
+ }
+ read(slot:number):Profile{
+   const name=this.prefix+'slot.'+slot
+   let bad=false
+   for(const key of [name,name+'.backup']){
+    const s=this.storage.getItem(key)
+    if(!s)continue
+    try{
+     const raw=JSON.parse(s)
+     if(Number(raw?.version)>3){this.writeProtected.add(slot);throw Error('存档来自新版')}
+     const profile=migrate(raw)
+     if(bad){this.badPrimary.add(slot);this.warning='主存档损坏，已从备份恢复'}
+     return profile
+    }catch{bad=true}
+   }
+   if(bad){this.writeProtected.add(slot);throw Error('存档无法读取，原始记录已保留')}
+   return fresh()
+ }
+ pick(slot:number){
+   if(!Number.isInteger(slot)||slot<0||slot>2)return false
+   try{
+    this.warning=''
+    const data=this.read(slot)
+    if(this.writeProtected.has(slot))throw Error('槽位已受保护')
+    this.storage.setItem(this.prefix+'active',String(slot))
+    this.slot=slot;this.data=data
+    return true
+   }catch{this.warning='读档失败，原始记录已保留';return false}
+ }
+ save(){
+  if(this.writeProtected.has(this.slot)){this.warning='存档已受保护，请使用其他槽位';return false}
+  const key=this.prefix+'slot.'+this.slot
+  try{
+   const next=JSON.stringify(this.data)
+   const previous=this.storage.getItem(key)
+   if(previous&&!this.badPrimary.has(this.slot)){
+    try{const old=JSON.parse(previous);if(old?.version)this.storage.setItem(key+'.backup',previous)}catch{/* Keep the last readable backup. */}
+   }
+   this.storage.setItem(key,next)
+   if(this.storage.getItem(key)!==next)throw Error()
+   this.badPrimary.delete(this.slot)
+   this.warning=''
+   return true
+  }catch{this.warning='未能写入本地存档，请导出备份';return false}
+ }
+}

@@ -1,0 +1,343 @@
+{
+  "repo": "qiuyu07215/Pixel-Art-Library",
+  "rev": "4094f808e3abc49a80160c851018a2081233ded4",
+  "entries": [
+    {
+      "id": "wood",
+      "key": "vanilla:oak_log",
+      "kind": "block",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "plank",
+      "key": "vanilla:oak_planks",
+      "kind": "block",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "stone",
+      "key": "vanilla:cobblestone",
+      "kind": "block",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "ore",
+      "key": "vanilla:iron_ore",
+      "kind": "block",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "brick",
+      "key": "vanilla:stone_bricks",
+      "kind": "block",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "bench",
+      "key": "vanilla:crafting_table",
+      "kind": "utility",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "kiln",
+      "key": "vanilla:furnace",
+      "kind": "utility",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "smelt",
+      "key": "vanilla:blast_furnace",
+      "kind": "utility",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "iron",
+      "key": "vanilla:iron_ingot",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "dust",
+      "key": "vanilla:redstone",
+      "kind": "mineral",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "crystal",
+      "key": "vanilla:quartz",
+      "kind": "mineral",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "ironPick",
+      "key": "vanilla:iron_pickaxe",
+      "kind": "tool",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "gear",
+      "key": "craftiverse:gear",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "circuit",
+      "key": "craftiverse:circuit",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "star",
+      "key": "craftiverse:star_core",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "module",
+      "key": "create:precision_mechanism",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "wheel",
+      "key": "create:water_wheel",
+      "kind": "machine",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "cpu",
+      "key": "ae2:crafting_unit",
+      "kind": "machine",
+      "sizes": [
+        16,
+        32
+      ]
+    },
+    {
+      "id": "cell",
+      "key": "thermal:energy_cell",
+      "kind": "emblem",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "fang",
+      "key": "calamity:mandible",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "sigil",
+      "key": "calamity:desert_pendant",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "pearl",
+      "key": "calamity:ocean_prism",
+      "kind": "mineral",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "tide",
+      "key": "calamity:tide_charm",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "heart",
+      "key": "calamity:lava_heart",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "scale",
+      "key": "iceandfire:dragon_scales",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "steel",
+      "key": "iceandfire:dragonsteel",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "gemPick",
+      "key": "vanilla:diamond_pickaxe",
+      "kind": "tool",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "rotor",
+      "key": "craftiverse:rotor",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "sword",
+      "key": "vanilla:iron_sword",
+      "kind": "tool",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "shield",
+      "key": "craftiverse:kite_shield",
+      "kind": "tool",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "blade",
+      "key": "craftiverse:storm_blade",
+      "kind": "tool",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "echo",
+      "key": "craftiverse:cinder_echo",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "lens",
+      "key": "craftiverse:sky_lens",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "chime",
+      "key": "craftiverse:ancient_chime",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    },
+    {
+      "id": "plume",
+      "key": "craftiverse:gale_plume",
+      "kind": "material",
+      "sizes": [
+        16
+      ]
+    }
+  ],
+  "blobs": {
+    "assets/icons/vanilla/16/oak_log.png": "6de6eaac36dfdb29a3839605014952c284d1595d",
+    "assets/icons/vanilla/32/oak_log.png": "f020165c44f6afe0e48d5374832270fa3a856e55",
+    "assets/icons/vanilla/16/oak_planks.png": "cddc333c700e1b59f55108b565f23df32e157a89",
+    "assets/icons/vanilla/32/oak_planks.png": "cb947fca26ab0469720fe53bc2a2cca2cb1698e7",
+    "assets/icons/vanilla/16/cobblestone.png": "d5eddf4358bdaaa79db3f8beabcf17ed63607ae7",
+    "assets/icons/vanilla/32/cobblestone.png": "5691afa221197c719783076c35914b2cd8f66b23",
+    "assets/icons/vanilla/16/iron_ore.png": "384787fa44b44dd26d5778137f603d725108c6e4",
+    "assets/icons/vanilla/32/iron_ore.png": "a15751cd91a152848264b3ea9e52de3bb59c5a0f",
+    "assets/icons/vanilla/16/stone_bricks.png": "54f4eba70f5db91c08254847a521c4681cca4781",
+    "assets/icons/vanilla/32/stone_bricks.png": "2b4debeef612944ad8eeef346e121de396a6a8c2",
+    "assets/icons/vanilla/16/crafting_table.png": "086a85c99409d7225f58afab877df5978cf94345",
+    "assets/icons/vanilla/32/crafting_table.png": "31a37f660ee625c96b88632cafc67bcb036806f2",
+    "assets/icons/vanilla/16/furnace.png": "b2085cf73c8e41dd12d189d875fea47d1d12cfd2",
+    "assets/icons/vanilla/32/furnace.png": "71800b8e780d9351c389b0d395c0b85d40e586e7",
+    "assets/icons/vanilla/16/blast_furnace.png": "8928a8afb0e02940d405434c543f56366438e329",
+    "assets/icons/vanilla/32/blast_furnace.png": "16efc689635f895c44f0c20a74374df9af78b5fb",
+    "assets/icons/vanilla/16/iron_ingot.png": "096cf73b723e7a327a1258e9d9580190d5627bf6",
+    "assets/icons/vanilla/16/redstone.png": "633c0a2fcaf23f0d3214fbf1f64d8cda0fa07a9b",
+    "assets/icons/vanilla/16/quartz.png": "bdf87a5e0c31567855e64f5869403f9169b1a4bc",
+    "assets/icons/vanilla/16/iron_pickaxe.png": "67bd5d80e26effd06113c7994bd684ea5c32d035",
+    "assets/icons/craftiverse/16/gear.png": "6c46674a8e93a7754393f0db110ef35c5624dc8b",
+    "assets/icons/craftiverse/16/circuit.png": "00c74c07c5fccb2806e70d6de459f5c8d9af6d8a",
+    "assets/icons/craftiverse/16/star_core.png": "9f4a20d9ee697306b7dad9a7d32508eed1b2ada5",
+    "assets/icons/create/16/precision_mechanism.png": "7eb3bd78be018588c7984f2b00f19419e0f0d9df",
+    "assets/icons/create/16/water_wheel.png": "ad9f3de8a48cbebcceba397004eeac7e24f4d091",
+    "assets/icons/create/32/water_wheel.png": "f0673538938ddee8ed841c8eb90986ca6a099a8f",
+    "assets/icons/ae2/16/crafting_unit.png": "613c9656028d93170d00d8330478f5579097e85d",
+    "assets/icons/ae2/32/crafting_unit.png": "05697d8493c2aad7a78ce30ba220bc4469916d6a",
+    "assets/icons/thermal/16/energy_cell.png": "b74d658297ef9cd692489bce2c05ee098a6476a1",
+    "assets/icons/calamity/16/mandible.png": "e981f924c71bebc4c4808236f8c62faae6fd365d",
+    "assets/icons/calamity/16/desert_pendant.png": "31737694b1312110a8ec874099e40ca18702ebe5",
+    "assets/icons/calamity/16/ocean_prism.png": "41389427cb8c28584e201ee96530d91b61adda64",
+    "assets/icons/calamity/16/tide_charm.png": "736fcf221a527286cc687c2ea17a322a1576fc8a",
+    "assets/icons/calamity/16/lava_heart.png": "70aa605a45b8c5b49ad8ccb8c95965fb0474a18b",
+    "assets/icons/iceandfire/16/dragon_scales.png": "cca75845b8a3b8a88ae9838b3e1fdeace95e36f9",
+    "assets/icons/iceandfire/16/dragonsteel.png": "981f896a11d27f54ddaad72af47b58c61f897318",
+    "assets/icons/vanilla/16/diamond_pickaxe.png": "37a30ac167e92c047010e4c22cb75cbbf74d4797",
+    "assets/icons/craftiverse/16/rotor.png": "5f45736cf6be30b66f142b06dbccc94f97f87372",
+    "assets/icons/vanilla/16/iron_sword.png": "2068d51129870c26495808feb29f7f95ead88197",
+    "assets/icons/craftiverse/16/kite_shield.png": "aab88a4a477354546628ae1bb72a7b0d841e3095",
+    "assets/icons/craftiverse/16/storm_blade.png": "ebadcf7f3c0d634c0cf5c1e008c89d5e5f4855e1",
+    "assets/icons/craftiverse/16/cinder_echo.png": "650c1aff2d46f6f11aade6737ba8661c7c2ae18c",
+    "assets/icons/craftiverse/16/sky_lens.png": "86d5aeed2be3a7c3d1bb492bbd81a4d13ae46443",
+    "assets/icons/craftiverse/16/ancient_chime.png": "befaf009439f43c7e408d6f3d62be60dae813572",
+    "assets/icons/craftiverse/16/gale_plume.png": "783a6a29a503905f9b56766ad3c5f5eb5f31f6cb"
+  }
+}

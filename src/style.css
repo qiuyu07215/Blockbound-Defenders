@@ -1,0 +1,9 @@
+*{box-sizing:border-box}
+html,body{margin:0;background:#16151e;color:#f6eedb;font:24px "Fusion Pixel 12px Proportional SC",monospace}
+body:not(.art){display:grid;place-items:center;height:100dvh;overflow:hidden;background-color:#1f2027;background-image:linear-gradient(45deg,#25252c 25%,transparent 25%,transparent 75%,#25252c 75%),linear-gradient(45deg,#25252c 25%,transparent 25%,transparent 75%,#25252c 75%);background-position:0 0,16px 16px;background-size:32px 32px}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+#game canvas{box-shadow:0 0 0 3px #101019,0 0 0 6px #484853,0 0 0 8px #14141a}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px;align-items:center}
+button,a{display:inline-block;background:#696979;color:inherit;font:inherit;border:3px outset #babaca;cursor:pointer;text-shadow:2px 2px #222232;text-decoration:none;padding:4px 10px}
+button:hover,a:hover{background:#82829b}button:active{border-style:inset}button:disabled{color:#ffed99;background:#45455a;cursor:default}
+.art main{margin:12px;width:max-content}

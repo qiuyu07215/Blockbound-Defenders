@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.cache/
+.vite/
+test-results/
+playwright-report/
+coverage/
+tmp/
+.art-local/
+release/
+*.dat
+*.jar
+*.log
+*.tsbuildinfo
+.env*
+!.env.example

@@ -1,0 +1,37 @@
+import {test,expect} from '@playwright/test'
+import {player} from './player'
+
+test('完整首关、战绩回放与战败',async({page})=>{
+ test.setTimeout(245000)
+ const p=player(page)
+ await p.start()
+ await p.click('pad-1');await p.click('build-0')
+ await p.click('pad-2');await p.click('build-2')
+ await p.click('speed')
+ await p.click('wave')
+ for(const [i,id,cost] of [[0,'build-0',65],[2,'upgrade',90],[3,'build-2',100],[2,'upgrade',146],[6,'build-0',65]] as const){
+   await page.waitForFunction(n=>window.readGame().coins>=n,cost,{timeout:45000})
+   await p.click('pad-'+i)
+   await p.click(id)
+   if(id==='upgrade')await p.click('cancel')
+ }
+ await p.point(400,210,'right')
+ await page.waitForTimeout(2000)
+ await p.shot('defense')
+ await page.waitForFunction(()=>window.readGame().phase==='win',undefined,{timeout:110000})
+ await p.shot('victory')
+ const victory=await p.read()
+ expect(victory.hp).toBe(20)
+ await p.click('replay');await p.click('speed')
+ await page.waitForFunction(()=>window.readGame().phase==='win',undefined,{timeout:115000})
+ const replay=await p.read()
+ expect(replay.coins).toBe(victory.coins)
+ expect(replay.kills).toBe(victory.kills)
+ expect(replay.tick).toBe(victory.tick)
+ await p.click('restart')
+ await p.click('wave');await p.click('speed')
+ await page.waitForFunction(()=>window.readGame().phase==='loss',undefined,{timeout:100000})
+ await p.shot('loss')
+ expect((await p.read()).hp).toBe(0)
+ expect(p.errors).toEqual([])
+})

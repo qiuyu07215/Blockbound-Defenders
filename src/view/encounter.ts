@@ -1,0 +1,297 @@
+import {Battle,Playback} from '../core/battle'
+import {FixedClock} from '../core/clock'
+import {spellStats} from '../core/actors'
+import {rate,towerPower} from '../core/combat'
+import {clamp,distance,xy} from '../core/math'
+import {snap} from '../core/path'
+import {siteInfo,type Command,type Config,type Replay,type Tower} from '../core/state'
+import {lib} from '../data/library'
+import {kindNames,targetNames,type TowerDef} from '../data/types'
+import {isGuard,skillPrice} from '../data/towers'
+import {unit} from '../assets/units'
+import {icon} from '../assets/icons'
+import {line,rect,type Ctx} from '../assets/ink'
+import {FieldView,range} from './field'
+import {cream,gray,label,mint,panel,resources,ring,sky,white} from './ui'
+import type {Controls} from './controls'
+
+export interface Hooks{
+ retry:()=>void;leave:()=>void;won:(battle:Battle)=>string
+ replay:(record:Replay)=>void;next?:()=>void;settings?:()=>void
+}
+export function portrait(g:Ctx,key:string,x:number,y:number,size=30){
+ g.save()
+ g.beginPath();g.rect(x,y,size,size);g.clip()
+ unit(g,x+Math.floor(size/2),y+size+8,key,0)
+ g.restore()
+}
+export function towerHint(def:TowerDef,lv=1){
+ return [def.name+'  '+kindNames[def.kind],def.desc,def.roles.join(' / '),'建造 '+def.cost[0]+' 晶石  ·  等级 '+lv]
+}
+export class Encounter{
+ readonly b:Battle
+ readonly view:FieldView
+ readonly clock=new FixedClock()
+ readonly playback?:Playback
+ selected=-1
+ site=-1
+ mode:''|'move'|'rally'|'cast'=''
+ skill=-1
+ paused=false
+ planning=false
+ rewarded=false
+ message=''
+ constructor(readonly ui:Controls,config:Config,readonly hooks:Hooks,replay?:Replay,continued?:Battle){
+   if(replay)this.playback=new Playback(replay)
+   this.b=this.playback?.battle??continued??new Battle(config)
+   this.view=new FieldView(this.b)
+ }
+ get screen(){return this.b.ended?'result':this.paused?'pause':this.playback?'replay':'battle'}
+ cancel(){this.selected=this.site=this.skill=-1;this.mode=''}
+ pause(){if(this.b.ended)return;this.paused=!this.paused;this.ui.forget()}
+ key(key:string){
+  if(key==='Escape'){
+   if(this.mode||this.selected>=0||this.site>=0)this.cancel()
+   else this.pause()
+  }else if(key===' '||key==='p')this.pause()
+  else if(!this.paused&&!this.b.ended){
+   if(key==='f')this.ui.fire('speed')
+   if(key==='Enter')this.ui.fire('wave')
+   if(key==='h')this.ui.fire('hero')
+   if(/^[1-5]$/.test(key)){
+    const i=Number(key)-1
+    if(this.selected>=0&&!this.b.towers[this.selected])this.ui.fire('build-'+i)
+    else this.ui.fire('skill-'+i)
+   }
+  }
+ }
+ cmd(command:Command){
+  if(this.playback||this.paused||this.b.ended)return false
+  const ok=this.b.command(command)
+  if(ok){
+    if(['build','upgrade','branch','use'].includes(command.op))this.ui.sound('build')
+    if(command.op==='cast')this.ui.sound('cast')
+    if(command.op==='wave')this.ui.sound('wave')
+  }else this.ui.notify('当前无法执行')
+  return ok
+ }
+ private aim(){
+  const {x,y}=this.ui
+  let ok=false
+  if(this.mode==='rally')ok=this.cmd({op:'rally',pad:this.selected,x,y})
+  if(this.mode==='cast')ok=this.cmd({op:'cast',index:this.skill,x,y})
+  if(this.mode==='move')ok=this.cmd({op:'move',x,y})
+  if(ok||!this.mode)this.cancel()
+ }
+ right(x:number,y:number){
+   if(this.mode||this.selected>=0||this.site>=0)this.cancel()
+   else if(!this.paused&&!this.playback)this.cmd({op:'move',x,y})
+ }
+ update(delta:number){
+   const b=this.b
+   this.clock.paused=this.paused||this.planning
+   const hp=b.hp,kills=b.stats.defeated,wave=b.wave
+   this.clock.advance(Math.min(250,delta),()=>{
+    if(this.playback)this.playback.step()
+    else b.step()
+   })
+   if(b.hp<hp)this.ui.sound('leak')
+   else if(b.wave>wave)this.ui.sound('wave')
+   else if(b.stats.defeated>kills)this.ui.sound('coin')
+   if(b.ended&&!this.rewarded){
+    this.rewarded=true;this.cancel()
+    this.ui.sound(b.phase==='win'?'win':'loss')
+    this.message=this.playback?'战斗回放 · 不计入战绩':this.hooks.won(b)
+   }
+ }
+ paint(showHp=true,particles=true){
+  const {ui,b}=this,g=ui.g
+  this.view.paint(g,b.tick,showHp,particles)
+  if(!this.playback&&!this.paused&&!b.ended){
+    ui.register('ground',0,0,640,360,()=>this.aim())
+    this.inputs()
+  }
+  this.hud()
+  if(this.paused||b.ended){
+   rect(g,0,0,640,360,'#0e0e1bc4')
+   ui.regions=[]
+   if(b.ended)this.results()
+   else this.pauseMenu()
+  }
+ }
+ private inputs(){
+  const {b,ui}=this,g=ui.g
+  if(this.mode){
+    const p=snap(b.routes,ui)
+    const r=this.mode==='cast'?spellStats(b,this.skill).radius:11
+    const ok=this.mode!=='rally'||distance(p,b.towers[this.selected]!)<=b.towers[this.selected]!.stats.range
+    if(this.mode==='rally'){
+      const a=b.towers[this.selected]!
+      range(g,a.x,a.y,a.stats.range,sky)
+    }
+    if(this.mode==='cast')range(g,ui.x,ui.y,r,sky)
+    else{
+     line(g,ui.x,ui.y,p.x,p.y,ok?cream:'#ff8566')
+     range(g,p.x,p.y,r,ok?mint:'#ff7048')
+    }
+    panel(g,197,6,244,25,'dark')
+    const text=this.mode==='move'?'英雄移动':this.mode==='rally'?'设定集结点':b.heroDef.skills[this.skill].name
+    label(g,319,18,text+' · 点击目标，右键取消',cream,'center')
+    return
+  }
+  for(const e of b.enemies){
+   if(Math.abs(ui.x-e.x)<13&&ui.y<e.y&&ui.y>e.y-30){
+    ui.hint=[e.def.name+'  '+Math.ceil(e.hp)+'/'+e.max,e.def.desc,'护甲 '+Math.round(e.def.armor*100)+'%  法抗 '+Math.round(e.def.resist*100)+'%']
+   }
+  }
+  b.sites.forEach((s,i)=>{
+   const info=siteInfo[s.def.kind]
+   ui.register('site-'+i,s.x-14,s.y-36,28,44,()=>{this.cancel();this.site=i},false,[info.name,info.desc])
+  })
+  b.level.pads.forEach(([x,y],i)=>{
+   const t=b.towers[i]
+   const active=ui.register('pad-'+i,x-21,y-(t?45:14),42,t?58:30,()=>{
+     const old=this.selected;this.cancel();this.selected=old===i?-1:i
+   },false,t?[t.def.name+'  Lv.'+t.lv,t.def.desc,'点击升级、索敌或回收']:['建造地基','点击选择一座防御塔'])
+   if(active.hot&&this.selected!==i)range(g,x,y,19,cream,false)
+  })
+  if(b.hero.hp>0)ui.register('move-hero',b.hero.x-11,b.hero.y-32,22,36,()=>{this.cancel();this.mode='move'},false,[b.heroDef.name,'点击后指定移动目标'])
+  if(this.selected>=0)this.menu(this.selected)
+  if(this.site>=0)this.siteMenu()
+ }
+ private menu(pad:number){
+  const {ui,b}=this,g=ui.g
+  const [x,y]=b.level.pads[pad],t=b.towers[pad]
+  const cx=clamp(x,65,575),cy=clamp(y,97,255)
+  ui.avoid={x:cx,y:cy}
+  const preview=/^build-(\d)$/.exec(ui.hover)
+  if(t){
+   range(g,x,y,t.stats.range,sky)
+   if(isGuard(t.def))this.view.rally(g,t.rally)
+  }else if(preview)range(g,x,y,lib.towers.get(b.config.loadout[Number(preview[1])]).range)
+  const action=(id:string,i:number,img:string,price:string,desc:string[],go:()=>void,disabled=false,n=5)=>{
+    const p=ring(cx,cy,i,n,46)
+    const outer=xy(cx+(p.x-cx)*.45,cy+(p.y-cy)*.45)
+    line(g,outer.x,outer.y,p.x,p.y,'#201822bf',3)
+    ui.tile(id,p.x,p.y,32,img,go,desc,disabled)
+    if(price){
+     rect(g,p.x-15,p.y+11,30,13,'#10111ee8')
+     label(g,p.x,p.y+17,price,disabled?'#ff9679':mint,'center')
+    }
+  }
+  if(!t){
+    b.config.loadout.forEach((key,i)=>{
+     const def=lib.towers.get(key),cost=def.cost[0]
+     action('build-'+i,i,def.icon,String(cost),towerHint(def),()=>{if(this.cmd({op:'build',pad,key}))this.cancel()},cost>b.coins)
+    })
+  }else{
+   const guard=isGuard(t.def),n=t.lv===4?4:3
+   if(t.lv<4){
+    const cost=t.def.cost[t.lv]
+    action('upgrade',0,'up',String(cost),['升至 '+(t.lv+1)+' 级',t.def.name,'花费 '+cost+' 晶石'],()=>this.cmd({op:'upgrade',pad}),b.coins<cost,n)
+   }else{
+    t.def.skills.forEach((s,i)=>{
+      const rank=t.ranks[i],cost=skillPrice(s,rank)
+      action('branch-'+i,i,s.icon,rank===3?'满级':String(cost),[s.name+' '+rank+'/3',s.desc,rank===3?'已强化至顶级':'花费 '+cost+' 晶石'],()=>this.cmd({op:'branch',pad,index:i}),rank>=3||b.coins<cost,n)
+    })
+   }
+   const refund=Math.floor(t.spent*b.refundRate)
+   action('sell',n-1,'sell','+'+refund,['回收 '+t.def.name,'返还 '+refund+' 晶石'],()=>{if(this.cmd({op:'sell',pad}))this.cancel()},false,n)
+   if(guard)action('rally',n-2,'flag','集结',['调整集结点','指派守卫到射程内的道路'],()=>{this.mode='rally'},false,n)
+   else action('target',n-2,'target',targetNames[t.target],['索敌 · '+targetNames[t.target],'切换为'+targetNames[(t.target+1)%5]],()=>this.cmd({op:'target',pad}),false,n)
+   this.summary(t)
+  }
+  ui.button('cancel',cx-10,cy-10,21,21,'',()=>this.cancel(),false,['收起'],'close')
+  ui.hint=undefined
+ }
+ private summary(t:Tower){
+  const {ui,b}=this,g=ui.g
+  panel(g,5,308,222,47,'dark')
+  label(g,13,320,t.def.name+'  '+t.lv+' 级',cream)
+  label(g,218,320,t.network?'供能 '+t.network:t.aura?'辉光增益':kindNames[t.def.kind],sky,'right')
+  const atk=Math.round(towerPower(b,t)),sec=(t.stats.delay/25/rate(b,t)).toFixed(2)
+  label(g,13,339,'伤害 '+atk+'  间隔 '+sec+'s  范围 '+t.stats.range)
+ }
+ private siteMenu(){
+  const {ui,b}=this,g=ui.g
+  const index=this.site,s=b.sites[index],k=s.def.kind,info=siteInfo[k]
+  const x=clamp(s.x-125,6,384),y=s.y<170?s.y+10:s.y-126
+  const done=s.on&&k!=='bell'&&k!=='bridge'
+  const reason=s.jam>b.tick?'干扰中':s.cool>b.tick?'冷却 '+Math.ceil((s.cool-b.tick)/25)+' 秒':done?k==='mine'?'剩余 '+s.remaining+' 次':'已启用':!b.wave&&['bell','bridge','cache'].includes(k)?'开战后可用':''
+  panel(g,x,y,250,87)
+  panel(g,x+4,y+4,242,48,'dark')
+  label(g,x+125,y+17,info.name,cream,'center')
+  label(g,x+125,y+37,info.desc,white,'center')
+  ui.button('activate',x+5,y+56,154,25,reason||'启用  '+info.price,()=>{if(this.cmd({op:'use',index}))this.cancel()},!!reason||b.coins<info.price,undefined,'gem')
+  ui.button('cancel',x+163,y+56,81,25,'取消',()=>this.cancel())
+ }
+ private hud(){
+  const {ui,b}=this,g=ui.g
+  resources(g,b.hp,b.coins,b.wave,b.level.waves.length)
+  const next=b.level.waves[b.wave],left=Math.ceil((b.next-b.tick)/25)
+  const text=b.phase==='ready'?'召唤首波':!next?'最终波':b.canWave?'提前 +'+b.early:'出兵中'
+  if(!this.playback){
+   const hint=next?['下一波',...next.groups.map(a=>lib.enemies.get(a.enemy).name+' × '+a.count),'回车键召唤']:['守住最后一波']
+   ui.button('wave',456,6,104,27,text,()=>this.cmd({op:'wave'}),!b.canWave,hint,'flag',b.phase==='ready')
+   if(b.canWave&&b.wave>0)label(g,508,41,left+' 秒后到达',cream,'center')
+  }else label(g,500,18,'战斗回放',sky,'center')
+  ui.button('speed',564,6,38,27,this.clock.speed+'x',()=>{this.clock.speed=this.clock.speed===1?2:1},false,['切换倍速  F'],undefined,this.clock.speed===2)
+  ui.button('pause',606,6,28,27,'',()=>this.pause(),false,['暂停  空格'],'pause')
+  if(!this.mode&&this.selected<0&&this.site<0){
+   panel(g,7,329,161,25,'dark')
+   label(g,16,341,b.level.name,cream)
+   label(g,159,341,b.config.hard?'困难':'普通',b.config.hard?'#ff9274':gray,'right')
+  }
+  const a=b.hero
+  panel(g,234,317,172,39)
+  ui.tile('hero',256,336,34,'',()=>{this.cancel();this.mode='move'},[b.heroDef.name+'  Lv.'+b.config.rank,'生命 '+Math.ceil(a.hp)+' / '+a.max,'点击头像或按 H 移动'],a.hp<=0||!!this.playback,this.mode==='move')
+  portrait(g,a.key,241,321)
+  rect(g,242,348,Math.ceil(a.hp/a.max*28),2,mint)
+  if(a.hp<=0)label(g,256,337,String(Math.ceil((a.revive-b.tick)/25)),white,'center')
+  b.heroDef.skills.forEach((s,i)=>{
+   const x=290+i*32,stats=spellStats(b,i)
+   const left=Math.max(0,b.heroesCd[i]-b.tick)
+   const hint=[(i===3?'终极 · ':'')+s.name,s.desc,'强度 '+stats.power+'  冷却 '+(stats.cd/25).toFixed(1)+' 秒',s.target==='self'?'立即施放':'选择目标区域']
+   ui.tile('skill-'+i,x,336,32,s.icon,()=>{
+    this.cancel()
+    if(s.target==='self')this.cmd({op:'cast',index:i,x:a.x,y:a.y})
+    else {this.mode='cast';this.skill=i}
+   },hint,!b.wave||a.hp<=0||left>0||!!this.playback,this.skill===i)
+   if(left){const h=Math.ceil(left*25/stats.cd);rect(g,x-12,348-h,25,h,'#12152caa');label(g,x,336,String(Math.ceil(left/25)),white,'center')}
+   else label(g,x+12,345,String(i+1),i===3?cream:white,'right')
+  })
+  if(!this.playback){
+   ui.button('plan',515,328,119,26,this.planning?'继续行军':'战术暂停',()=>{this.planning=!this.planning},false,['战术暂停','时间停止，可调整防线'],this.planning?'play':'pause',this.planning)
+   if(!b.wave&&this.selected===-1&&!this.mode&&this.site<0){
+    panel(g,197,6,236,26,'dark')
+    label(g,315,19,b.towers.some(Boolean)?'准备就绪后，点击右侧召唤首波':'点击地基建塔，右键调动英雄',cream,'center')
+   }
+  }
+ }
+ private pauseMenu(){
+  const {ui}=this,g=ui.g
+  panel(g,204,73,232,214)
+  panel(g,209,78,222,204,'dark')
+  label(g,320,103,'战斗暂停',cream,'center',24)
+  ui.button('resume',228,131,184,29,'继续战斗',()=>this.pause(),false,undefined,'play')
+  ui.button('restart',228,165,184,29,'重新挑战',this.hooks.retry)
+  if(this.hooks.settings)ui.button('settings',228,199,184,29,'游戏设置',this.hooks.settings,false,undefined,'gear')
+  ui.button('leave',228,233,184,29,this.playback?'退出回放':'保存并离开',this.hooks.leave)
+ }
+ private results(){
+  const {b,ui}=this,g=ui.g,win=b.phase==='win'
+  panel(g,147,49,346,262)
+  panel(g,152,54,336,252,'dark')
+  label(g,320,80,win?'守卫成功':'棱门失守',win?cream:'#ffa081','center',24)
+  if(win)for(let i=0;i<3;i++){g.globalAlpha=i<b.stars?1:.2;icon(g,280+i*40,117,'star',2)}
+  else label(g,320,117,'点击重新挑战，调整防线',gray,'center')
+  g.globalAlpha=1
+  label(g,320,148,b.level.name+'  ·  '+(b.config.hard?'困难':'普通'),sky,'center')
+  label(g,320,170,'击败 '+b.stats.defeated+'    突破 '+b.stats.leaks+'    剩余生命 '+b.hp,white,'center')
+  label(g,320,192,this.message,win?mint:gray,'center')
+  ui.button('replay',176,212,141,32,'回放',()=>this.hooks.replay(b.snapshot()),false,undefined,'play')
+  ui.button('restart',323,212,141,32,'重新挑战',this.hooks.retry)
+  ui.button('leave',176,254,this.hooks.next&&win?141:288,32,'返回战役',this.hooks.leave)
+  if(this.hooks.next&&win)ui.button('next-level',323,254,141,32,'下一关',this.hooks.next,false,undefined,'flag')
+ }
+}

@@ -1,0 +1,15 @@
+# 素材来源
+
+样板从空白画布开始。2026-12-26 起，游戏使用用户指定的 [Pixel-Art-Library](https://github.com/qiuyu07215/Pixel-Art-Library/tree/4094f808e3abc49a80160c851018a2081233ded4) 及其原创 PNG。其余场景、单位、塔和界面绘制源位于 src/assets 与 src/view。未使用参考游戏的图像、模型或音效。
+
+| 资源 | 来源 | 条款 |
+|---|---|---|
+| Fusion Pixel 12px Proportional SC | @fontsource/fusion-pixel-12px-proportional-sc 5.3.1，TakWolf 等 | SIL OFL 1.1，未修改，完整许可随 public/licenses/Fusion-Pixel.txt 分发 |
+| Phaser | npm phaser 3.90.0 | MIT，public/licenses/Phaser.txt |
+| 35 项图标，共 45 张 16 或 32 像素 PNG | [注册表与原始 Git 对象校验值](src/assets/pixel-library.json)，源自 Pixel-Art-Library 的 icon-registry.js 和 icon-pngs.js，逐张校对 Git 树 | 2026 Craftiverse contributors，MIT，见 public/licenses/Pixel-Art-Library.txt |
+| 棱门晨哨 | 通过 Sound 生成的原创 64 秒器乐，调整响度和末尾交叉淡化，运行时循环起点为第 10 又 2/3 秒 | 作品内使用 public/watch.mp3，未向美术库分发 |
+| 界面、击杀、建造与战斗提示 | src/view/audio.ts，实时 Web Audio 合成 | 项目原创 |
+
+图标使用原有命名空间。科技、附魔、技能、手册、机关等共用 src/assets/library.ts 的 Art.sprite 和 Art.icon。先匹配大于或等于目标的最小尺寸，缺失资源报出键名。可在 art.html 的素材库查看[尺寸对照](docs/screenshots/pixel-library.png)。
+
+本机 Java 版 1.20.6 仅作视觉参考。检查了基础材质的尺寸、色阶数量与整体明暗范围，未向工程复制游戏文件、贴图或模型。方块材质和建筑由 ink.ts、land.ts、towers.ts 绘制。生物使用 voxel.ts 与 units.ts 的几何和手绘像素面，icons.ts 为物品点阵，界面在 view/ui.ts。

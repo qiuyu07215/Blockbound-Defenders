@@ -1,0 +1,30 @@
+{
+  "name": "blockbound-defenders",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "balance": "tsx scripts/balance.ts",
+    "format": "prettier --write src tests e2e scripts *.ts *.html",
+    "check": "prettier --check src tests e2e scripts *.ts *.html"
+  },
+  "dependencies": {
+    "@fontsource/fusion-pixel-12px-proportional-sc": "5.3.1",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "@types/node": "^24.0.0",
+    "prettier": "3.8.5",
+    "tsx": "4.22.4",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.11"
+  }
+}
