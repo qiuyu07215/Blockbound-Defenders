@@ -6,7 +6,7 @@ import type {Kind} from '../data/types'
 import {lib} from '../data/library'
 
 export function freeze(b:Battle,e:Enemy,duration:number,lift=false){
- const until=b.tick+Math.round(duration*(b.config.gear==='cold'?1.2:1)*(1-e.def.cc))
+ const until=b.tick+Math.round(duration*(b.charm==='cold'?1.2:1)*(1-e.def.cc))
  e.stop=Math.max(e.stop,until)
  if(lift)e.lift=Math.max(e.lift,until)
 }
@@ -28,7 +28,7 @@ export function wound(b:Battle,a:Ally,power:number){
  a.hp=Math.max(0,a.hp-power*(1-a.armor)*(a.shield>b.tick?.2:1))
  if(a.hp<=0){
   const hero=a.pad<0
-  a.revive=b.tick+(hero?(b.config.gear==='heart'?10:14):7)*25
+  a.revive=b.tick+(hero?(b.charm==='heart'?10:14):7)*25
   a.block=[]
   b.effect('fallen',a,a,18,14)
  }
@@ -39,7 +39,7 @@ function death(b:Battle,e:Enemy,src:string){
   b.effect('revive',e,e,16,14);return
  }
  b.stats.output(src).kills++;b.stats.defeated++
- const loot=e.child?0:e.def.loot+(b.config.gear==='gold'?1:0)+(e.marked>b.tick?e.bounty:0)
+ const loot=e.child?0:e.def.loot+(b.charm==='gold'?1:0)+(e.marked>b.tick?e.bounty:0)
  b.grant(loot,'loot')
  b.effect('fall',e,e,12,12,loot?'+'+loot:undefined)
  if(e.def.trait==='split'&&!e.child){
@@ -68,7 +68,7 @@ export function towerPower(b:Battle,t:Tower){
  return t.stats.power*(1+t.aura+.05*b.tech(t.def.kind==='physical'?'edge':'ward'))*(t.curse>b.tick?.65:1)*(t.network>=3?1.1:1)
 }
 export function rate(b:Battle,t:Tower){
- return Math.min(2.4,1+(b.config.gear==='swift'?.07:0)+(t.network?t.network*.08+.04*b.tech('clock'):0)
+ return Math.min(2.4,1+(b.charm==='swift'?.07:0)+(t.network?t.network*.08+.04*b.tech('clock'):0)
  +(t.buff>b.tick?t.surge:0)+(t.def.style==='red'?Math.min(.34,t.powerUp*.055):0))*(t.slow>b.tick?.61:1)
 }
 export function empower(b:Battle,e:Enemy,t:Tower,damage:number,kind:Kind,shot:number){
@@ -96,11 +96,11 @@ export function empower(b:Battle,e:Enemy,t:Tower,damage:number,kind:Kind,shot:nu
   e.expose=expose;e.exposed=b.tick+75
  }
  if(f('bounty')){e.bounty=f('bounty');e.marked=b.tick+125}
- const fire=(style==='lava'?.55:0)+f('ignite')+(b.config.gear==='ember'?.12:0)
+ const fire=(style==='lava'?.55:0)+f('ignite')+(b.charm==='ember'?.12:0)
  const poison=(style==='brew'?2.4:0)+f('poison')
  if(fire&&(e.fire===undefined||e.fire.until<=b.tick||e.fire.per<=damage*fire/50))e.fire={until:b.tick+50,per:damage*fire/50,source:src}
  if(poison&&(e.toxin===undefined||e.toxin.until<=b.tick||e.toxin.per<=damage*poison/100))e.toxin={until:b.tick+100,per:damage*poison/100,source:src}
- hit(b,e,damage,kind,src,f('armor')+(b.config.gear==='pierce'?.12:0))
+ hit(b,e,damage,kind,src,f('armor')+(b.charm==='pierce'?.12:0))
  if(f('execute')&&!e.def.boss&&e.hp>0&&e.hp/e.max<=f('execute'))hit(b,e,e.hp+e.barrier,'pure',src)
 }
 function valid(e:Enemy,t:Tower,b:Battle,aoe=false){

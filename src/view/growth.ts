@@ -1,13 +1,13 @@
 import {icon} from '../assets/icons'
 import {unit} from '../assets/units'
 import {line,rect,diamond,iron,sea,stamp,box,rock} from '../assets/ink'
-import {lib} from '../data/library'
+import {lib,technologyLevels} from '../data/library'
 import {kindNames} from '../data/types'
 import {heroSkillCost,techCost} from '../data/heroes'
 import {heroRank,trainingPoints,train,cleared,research,researchPoints,ranks,totalStars,type Profile} from '../core/save'
 import {label,cream,sky,mint,panel,gray,white} from './ui'
 import type {Controls} from './controls'
-import {title,section,words} from './shared'
+import {title,section,words,pageOf} from './shared'
 
 function pips(ui:Controls,x:number,y:number,rank:number){
  for(let i=0;i<3;i++){
@@ -17,13 +17,16 @@ function pips(ui:Controls,x:number,y:number,rank:number){
  }
 }
 export class Growth{
+ private heroPage=0
+ private techPage=0
+ private gearPage=0
  constructor(public p:Profile,readonly save:()=>void){}
  heroes(ui:Controls,back:()=>void){
   const {p}=this,{g}=ui,h=lib.heroes.get(p.hero)
   const a=ranks(p),points=trainingPoints(p),lv=heroRank(p)
   title(ui,'守卫英雄',back,'可用训练点 '+points)
   const tick=Math.floor(ui.time/170)%16
-  lib.heroes.all.forEach((d,i)=>{
+  pageOf(ui,lib.heroes.all,4,this.heroPage,n=>{this.heroPage=n}).forEach((d,i)=>{
     const x=26+i*148
     const {hot,held}=ui.register('choose-'+d.key,x,59,143,48,()=>{p.hero=d.key;this.save()},false,[d.title+' · '+d.name,d.desc])
     const on=h===d
@@ -41,7 +44,7 @@ export class Growth{
   unit(g,79,197,h.look,tick<6?tick:0,2)
   const factor=1+.055*(lv-1)
   label(g,132,127,h.name+' Lv.'+lv,cream)
-  label(g,132,147,'生命 '+Math.round(h.hp*factor*(p.gear==='heart'?1.35:1)),mint)
+  label(g,132,147,'生命 '+Math.round(h.hp*factor*(lib.gear.get(p.gear).effect==='heart'?1.35:1)),mint)
   label(g,132,165,'护甲 '+Math.round(h.armor*100)+'%')
   label(g,132,183,kindNames[h.kind]+' '+Math.round(h.power*factor))
   label(g,132,201,'范围 '+h.range)
@@ -60,7 +63,7 @@ export class Growth{
     icon(g,265,y+26,s.icon,2)
     label(g,289,y+15,(i===3?'终极 · ':'')+s.name,i===3?cream:sky)
     pips(ui,393,y+15,rank)
-    const cd=s.cd*(1-.05*(p.tech.study||0)-.04*rank)
+    const cd=s.cd*(1-.05*(technologyLevels(p.tech).study||0)-.04*rank)
     label(g,430,y+15,cd.toFixed(1)+' 秒',gray)
     label(g,289,y+35,s.desc,white)
     const text=need?'需前置':rank===3?'已满级':'强化 '+cost
@@ -71,28 +74,31 @@ export class Growth{
  tech(ui:Controls,back:()=>void){
   const {p}=this,{g}=ui,points=researchPoints(p)
   title(ui,'工坊科技树',back,'可用星辉 '+points)
-  const nodes=lib.tech.all.map((_,i)=>({x:27+(i%3)*201,y:60+Math.floor(i/3)*82}))
-  lib.tech.all.forEach((t,i)=>{
+  const current=pageOf(ui,lib.tech.all,9,this.techPage,n=>{this.techPage=n})
+  const learned=technologyLevels(p.tech)
+  const nodes=current.map((_,i)=>({x:27+(i%3)*201,y:60+Math.floor(i/3)*82}))
+  current.forEach((t,i)=>{
     const {x,y}=nodes[i],r=p.tech[t.key]||0,can=!t.requires||p.tech[t.requires]>0
     const cost=techCost(r)
-    if(t.requires){
+    if(t.requires&&i>=3&&t.requires===current[i-3]?.key){
       rect(g,x+90,y-14,7,15,iron[0]);rect(g,x+92,y-14,3,15,can?sea[4]:iron[3])
       diamond(g,x+93,y-7,5,can?sea[5]:iron[2],4)
     }
     const req=t.requires&&lib.tech.get(t.requires)
-    const disabled=r===3||points<cost||!can
+    const capped=(learned[t.effect]??0)===3
+    const disabled=capped||points<cost||!can
     const {hot,held}=ui.register('tech-'+t.key,x,y,186,69,()=>{if(research(p,t.key))this.save()},disabled,
-      [t.name+'   '+r+'/3',t.desc+' / 级',!can&&req?'前置 · '+req.name:r===3?'已全部研习':cost+' 星辉升到下一级'])
+      [t.name+'   '+r+'/3',t.desc+' / 级',!can&&req?'前置 · '+req.name:capped?'此效果已达到上限':cost+' 星辉升到下一级'])
     panel(g,x,y,186,69,held?'pressed':!disabled&&hot?'active':!can?'disabled':r?'stone':'button')
     panel(g,x+4,y+4,178,61,'dark')
     icon(g,x+24,y+24,t.icon,2)
     label(g,x+48,y+16,t.name,r?mint:can?cream:gray)
     pips(ui,x+143,y+16,r)
     label(g,x+48,y+34,t.desc,can?white:gray)
-    label(g,x+93,y+53,r===3?'已精通':!can?'上方科技达到一级解锁':'消耗 '+cost+' 星辉  ·  研习',r===3?mint:disabled?gray:cream,'center')
+    label(g,x+93,y+53,capped?'已精通':!can?'前置 · '+(req&&req.name):'消耗 '+cost+' 星辉  ·  研习',r===3?mint:disabled?gray:cream,'center')
   })
   label(g,28,314,'每级效果叠加。星辉来自战役最佳星级，普通与困难分别计分。',gray)
-  ui.button('reset-tech',470,298,143,33,'返还全部星辉',()=>{p.tech={};this.save()},points===totalStars(p),['清空九项科技','战役和英雄不受影响'],'back')
+  ui.button('reset-tech',470,298,143,33,'返还全部星辉',()=>{p.tech={};this.save()},points===totalStars(p),['清空已研习的科技','战役和英雄不受影响'],'back')
  }
  gear(ui:Controls,back:()=>void){
   const p=this.p,g=ui.g,n=cleared(p)
@@ -111,7 +117,7 @@ export class Growth{
   icon(g,122,104+Math.round(Math.sin(ui.time/400)*3),selection.icon,4)
   label(g,122,210,selection.name,cream,'center',24)
   words(g,selection.desc,41,242,164,mint)
-  lib.gear.all.forEach((d,i)=>{
+  pageOf(ui,lib.gear.all,6,this.gearPage,n=>{this.gearPage=n}).forEach((d,i)=>{
    const x=227+(i%2)*196,y=62+Math.floor(i/2)*76
    const on=d===selection,locked=n<d.unlock
    const {hot,held}=ui.register('equip-'+d.key,x,y,190,70,()=>{p.gear=d.key;this.save()},locked,[d.name,d.desc,locked?'完成第 '+d.unlock+' 关解锁':on?'已装备':'点按替换当前附魔'])

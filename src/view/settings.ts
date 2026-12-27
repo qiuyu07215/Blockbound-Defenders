@@ -43,6 +43,9 @@ export class Settings{
   label(g,353,141,'累计星辉 '+totalStars(p),mint)
   label(g,353,168,'英雄   '+lib.heroes.get(p.hero).name+'   ·   编队 '+(p.active+1),sky)
   words(g,this.book.warning||'进度随操作自动保存到当前浏览器。清理站点数据前建议导出一份备份。',353,202,237,gray,18)
+  const info=lib.packs.map(pack=>pack.title+'  '+pack.version+'   '+pack.namespace)
+  const count=lib.packs.length
+  ui.button('packs',352,244,248,26,'内容包  '+count+' / '+count,()=>ui.notify(info[0]),false,['已载入的内容包',...info.slice(0,12)],'book')
   ui.button('slots',26,291,290,40,slots?'存档与回放':'离开战场后可管理存档',slots??(()=>{}),!slots,undefined,'book')
   ui.button('done',323,291,290,40,'完成',back,false,undefined,'check',true)
  }

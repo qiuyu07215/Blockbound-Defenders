@@ -1,4 +1,4 @@
-import {lib} from '../data/library'
+import {lib,technologyLevels} from '../data/library'
 import {heroSkillCost,techCost} from '../data/heroes'
 import {initialLoadout} from '../data/towers'
 import {clamp} from './math'
@@ -51,7 +51,7 @@ export function train(p:Profile,i:number){
 }
 export function research(p:Profile,key:string){
  const t=lib.tech.get(key),rank=p.tech[key]||0
- if(rank>=3||techCost(rank)>researchPoints(p)||t.requires&&!p.tech[t.requires])return false
+ if(rank>=3||(technologyLevels(p.tech)[t.effect]??0)>=3||techCost(rank)>researchPoints(p)||t.requires&&!p.tech[t.requires])return false
  p.tech[key]=rank+1
  return true
 }

@@ -1,4 +1,4 @@
-import {lib} from '../data/library'
+import {lib,technologyLevels} from '../data/library'
 import {TICKS,type Level,type HeroDef,type TowerDef,type EnemyDef,targetNames} from '../data/types'
 import {towerStats,skillPrice,isGuard} from '../data/towers'
 import {type Point,xy,distance,clamp,random} from './math'
@@ -11,6 +11,8 @@ const pointInWorld=(c:Point)=>Number.isFinite(c.x)&&Number.isFinite(c.y)&&c.x>=0
 export class Battle{
  readonly config:Config
  readonly level:Level
+ readonly charm:string
+ private readonly techLevels:Record<string,number>
  readonly heroDef:HeroDef
  readonly routes:Route[]
  readonly rng:ReturnType<typeof random>
@@ -42,6 +44,8 @@ export class Battle{
   const c=this.config=structuredClone(config)
   this.visuals=visuals
   this.level=lib.levels.get(c.level)
+  this.techLevels=technologyLevels(c.tech)
+  this.charm=lib.gear.get(c.gear).effect
   this.heroDef=lib.heroes.get(c.hero)
   if(c.loadout.length!==5||new Set(c.loadout).size!==5||!c.loadout.every(k=>lib.towers.has(k)))throw Error('需要选择五种不同的塔')
   this.rng=random(c.seed)
@@ -53,7 +57,7 @@ export class Battle{
   this.stats.income(0)
   const h=this.heroDef
   const factor=1+.055*(c.rank-1)
-  const hp=Math.round(h.hp*factor*(c.gear==='heart'?1.35:1))
+  const hp=Math.round(h.hp*factor*(this.charm==='heart'?1.35:1))
   this.hero={
    ...xy(...this.level.spawn),to:xy(...this.level.spawn),key:h.look,pad:-1,uid:++this.serial,
    hp,max:hp,range:h.range,cap:h.look==='knight'?2:0,speed:h.speed*(1+.1*this.tech('march')),
@@ -61,7 +65,7 @@ export class Battle{
   }
   this.allies.push(this.hero)
  }
- tech(id:string){return clamp(this.config.tech[id]??0,0,3)}
+ tech(id:string){return this.techLevels[id]??0}
  get ended(){return this.phase==='win'||this.phase==='loss'}
  get canWave(){return !this.ended&&this.wave<this.level.waves.length&&this.queue.length===0}
  get early(){return this.wave&&this.canWave?Math.max(0,Math.floor((this.next-this.tick)/18)):0}

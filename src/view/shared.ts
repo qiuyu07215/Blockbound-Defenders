@@ -2,7 +2,6 @@ import {label,panel,cream,textWidth,white,gray,sky} from './ui'
 import {stamp,rect,rock,soil,box,type Ctx} from '../assets/ink'
 import {icon} from '../assets/icons'
 import {unit,unitHeight} from '../assets/units'
-import {towers} from '../data/towers'
 import type {Controls} from './controls'
 import {lib} from '../data/library'
 import type {Profile} from '../core/save'
@@ -71,5 +70,15 @@ export function warnings(p:Profile){
  return flags.length?'缺少'+flags.join('、')+'能力':'对空、阻挡和控制齐备'
 }
 export function caption(g:Ctx,x:number,y:number,key:string){
- label(g,x,y,towers.find(d=>d.key===key)?.name??key,sky)
+ label(g,x,y,lib.towers.has(key)?lib.towers.get(key).name:key,sky)
+}
+// The chapter game fits a page per category. An installed pack can add more.
+export function pageOf<T>(ui:Controls,items:T[],limit:number,page:number,setPage:(n:number)=>void){
+ const n=Math.ceil(items.length/limit)
+ if(n<2)return items
+ page=Math.max(0,Math.min(n-1,page))
+ ui.button('page-prev',95,20,25,25,'',()=>setPage(page-1),page===0,['上一页'],'back')
+ label(ui.g,144,32,(page+1)+' / '+n,cream,'center')
+ ui.button('page-next',168,20,25,25,'',()=>setPage(page+1),page+1>=n,['下一页'],'next')
+ return items.slice(page*limit,(page+1)*limit)
 }

@@ -3,8 +3,8 @@ import {landmark} from '../assets/landmarks'
 import {banner,tower} from '../assets/towers'
 import {icon} from '../assets/icons'
 import {diamond,line,rect,scarlet,sea,type Ctx} from '../assets/ink'
-import {chapterNames,type Landscape,type Level} from '../data/types'
-import {lib} from '../data/library'
+import {type Landscape,type Level} from '../data/types'
+import {lib,technologyLevels} from '../data/library'
 import {points} from '../data/levels'
 import {scoreKey,levelOpen,totalStars,cleared,type Profile} from '../core/save'
 import {label,panel,cream,gray,white} from './ui'
@@ -19,11 +19,16 @@ const nodes=[
  '87,199 199,123 335,217 451,126 555,214'
 ].map(points)
 const chapterArt:Terrain[]=[]
+const chapterNames=lib.chapters
+for(let i=nodes.length;i<chapterNames.length;i++){
+ const count=lib.levels.all.filter(l=>l.chapter===i).length
+ nodes.push(Array.from({length:count},(_,j)=>[Math.round(count===1?320:75+j*490/(count-1)),count===1?187:j%2?129:215]))
+}
 function atlas(ch:number){
  if(!chapterArt[ch]){
- const p=nodes[ch]
- const land:Landscape={biome:ch,seed:1171+ch*373,pads:[],routes:[p],
- river:points(['198,-10 310,46 221,91 221,221 329,275 202,338 306,390','-40,264 123,182 231,236 450,126 572,187 675,135','-32,76 148,166 275,102 411,170 334,208 588,335 442,409','246,-29 363,29 272,75 272,204 85,298 258,385'][ch]),
+ const p=nodes[ch],theme=chapterLevels(ch)[0].biome??0
+ const land:Landscape={biome:theme,seed:1171+ch*373,pads:[],routes:[p.length===1?[[224,139],p[0],[422,136]]:p],
+ river:points(['198,-10 310,46 221,91 221,221 329,275 202,338 306,390','-40,264 123,182 231,236 450,126 572,187 675,135','-32,76 148,166 275,102 411,170 334,208 588,335 442,409','246,-29 363,29 272,75 272,204 85,298 258,385'][theme]),
  woods:points('0,121 20,136 75,89 122,67 174,41 253,48 299,92 336,53 378,72 463,62 501,94 547,46 623,105 632,176 35,275 55,292 135,282 187,318 258,298 318,321 389,297 449,353 534,311 606,300 634,237 0,330 116,339 350,347'),
  banks:points('33,20 154,27 324,38 610,43 0,299 310,357 605,359'),
  props:points('114,253 39,110 187,81 395,239 542,257 604,165')}
@@ -45,7 +50,7 @@ export function campaign(ui:Controls,save:Profile,ch:number,turn:(step:number)=>
  }
  list.forEach((l,i)=>{
    const [x,y]=nodes[ch][i]
-   const openNode=levelOpen(save,l.index),selected=l.index===Math.min(cleared(save),lib.levels.all.length-1),boss=i===list.length-1&&[5,10,16,21].includes(l.index)
+   const openNode=levelOpen(save,l.index),selected=l.index===Math.min(cleared(save),lib.levels.all.length-1),boss=l.waves.some(w=>w.groups.some(g=>lib.enemies.get(g.enemy).boss))
    const {hot,held}=ui.register('level-'+l.index,x-44,y-67,88,106,()=>open(l),!openNode,[l.name,openNode?l.intro:'完成上一关后解锁'])
    if(!openNode)g.globalAlpha=.79
    tower(g,x,y,['bow','frost','forge','rune','red','bolt'][(i+ch)%6],boss?4:1+i%3,openNode?Math.floor(ui.time/400)%3:0)
@@ -58,9 +63,9 @@ export function campaign(ui:Controls,save:Profile,ch:number,turn:(step:number)=>
  })
  ui.button('home',8,8,78,27,'主菜单',()=>go('home'),false,undefined,'back')
  panel(g,198,5,244,36,'stone');panel(g,203,10,234,26,'dark')
- label(g,320,23,'第'+['一','二','三','四'][ch]+'章   '+chapterNames[ch],cream,'center')
+ label(g,320,23,'第'+(['一','二','三','四'][ch]??String(ch+1))+'章   '+chapterNames[ch],cream,'center')
  ui.button('chapter-prev',204,11,26,24,'',()=>turn(-1),ch===0,undefined,'back')
- ui.button('chapter-next',410,11,26,24,'',()=>turn(1),ch===3,undefined,'next')
+ ui.button('chapter-next',410,11,26,24,'',()=>turn(1),ch===chapterNames.length-1,undefined,'next')
  panel(g,527,7,105,26,'dark');icon(g,541,20,'star');label(g,558,20,'星辉 '+totalStars(save),cream)
  panel(g,65,308,510,45)
  const tabs:[Screen,string,string][]=[['heroes','英雄','shield'],['research','科技树','ore'],['gear','附魔','anvil'],['book','图鉴','book'],['settings','设置','gear']]
@@ -86,7 +91,8 @@ export function levelInfo(ui:Controls,p:Profile,go:(page:Screen)=>void,difficult
  ui.button('normal',374,72,110,24,'普通',()=>difficulty(false),false,undefined,undefined,!p.hard)
  ui.button('hard',493,72,110,24,'困难',()=>difficulty(true),false,undefined,undefined,p.hard)
  stars(g,412,106,p.stars[l.key]||0);stars(g,531,106,p.stars[scoreKey(l.key,true)]||0)
- for(const [i,[key,text]] of [['heart',String((p.hard?12:20)+(p.tech.gate||0)*2)],['gem',String(l.coins+(p.tech.stock||0)*12)],['flag',l.waves.length+' 波']].entries()){
+ const learned=technologyLevels(p.tech)
+ for(const [i,[key,text]] of [['heart',String((p.hard?12:20)+(learned.gate||0)*2)],['gem',String(l.coins+(learned.stock||0)*12)],['flag',l.waves.length+' 波']].entries()){
   icon(g,388+i*73,129,key);label(g,400+i*73,129,text)
  }
  words(g,l.intro,376,153,225,cream)

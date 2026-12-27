@@ -13,11 +13,11 @@ import {tree} from './assets/land'
 import {FieldView} from './view/field'
 import {Battle} from './core/battle'
 import {setup} from './core/state'
-import {chapterNames} from './data/types'
 import {lib} from './data/library'
 import {Art} from './assets/library'
 import {label,panel,tip,cream} from './view/ui'
 
+const chapterNames=lib.chapters
 const nav=document.querySelector('nav')!
 const main=document.querySelector('main')!
 const items=[...Object.keys(imported),'pause','fast','play','plus','close','up','back','next','down','check','minus']
@@ -97,7 +97,7 @@ function mapSheet(ch:number){
  }
  if(list.length%2){
    const x=640,y=p.canvas.height-384
-   const region=regions[ch]
+   const theme=list[0].biome??0,region=regions[theme]
    panel(p,x,y,640,24,'dark')
    label(p,x+15,y+12,chapterNames[ch]+'    地标与岩层    1×',cream)
    rect(p,x,y+24,640,360,region.liquid[1])
@@ -110,7 +110,7 @@ function mapSheet(ch:number){
    for(let i=0;i<6;i++){
     const u=x+10+i*104
     grid(p,u,y+178,102,104)
-    if(ch)outcrop(p,u+50,y+263,ch,i)
+    if(theme)outcrop(p,u+50,y+263,theme,i)
     else tree(p,u+50,y+263,i)
    }
    for(const [i,key] of (['floor','wall','trail','bridge','liquid'] as const).entries()){

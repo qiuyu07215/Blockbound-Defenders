@@ -3,8 +3,10 @@ import type {Wave,Group} from './types'
 export function waves(prefix:string,lines:string[]):Wave[]{
  return lines.map((line,i)=>({
   key:prefix+'-wave-'+(i+1),name:'第 '+(i+1)+' 波',bonus:22+i*3,
-  groups:line.split(' ').map((chunk):Group=>{
-   const [enemy,count='1',gap='25',route='-1',at='0']=chunk.split(':')
+  groups:line.trim().split(/\s+/).map((chunk):Group=>{
+   const match=/^([a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*)?)(?::(\d+))?(?::(\d+))?(?::(-?\d+))?(?::(\d+))?$/.exec(chunk)
+   if(!match)throw Error('波次条目无法解析 '+chunk)
+   const [,enemy,count='1',gap='25',route='-1',at='0']=match
    return {enemy,count:+count,gap:+gap,route:+route,at:+at}
   })
  }))

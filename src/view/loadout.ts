@@ -5,7 +5,7 @@ import {kindNames,type Role} from '../data/types'
 import {isGuard,towerStats} from '../data/towers'
 import {unlocked,type Profile} from '../core/save'
 import {label,cream,mint,gray,sky,white,panel} from './ui'
-import {section,enemyKeys,enemyTile,title,warnings} from './shared'
+import {section,enemyKeys,enemyTile,title,warnings,pageOf} from './shared'
 import type {Controls} from './controls'
 
 const filters:('全部'|Role)[]=['全部','对空','控制','阻挡','群攻','联动','单体']
@@ -14,12 +14,14 @@ export class Loadout{
  lv=1
  slot=0
  filter=0
+ page=0
  constructor(readonly p:Profile,readonly save:()=>void){
   this.reset()
  }
  get deck(){return this.p.builds[this.p.active]}
  reset(){
   this.slot=0;this.filter=0;this.lv=1;this.key=this.deck[0]??'bow'
+  this.page=Math.max(0,Math.floor(lib.towers.all.findIndex(t=>t.key===this.key)/16))
  }
  select(i:number){
   this.slot=i
@@ -47,9 +49,9 @@ export class Loadout{
   for(let i=0;i<3;i++)ui.button('preset-'+i,26+i*96,58,92,23,'编队 '+(i+1),()=>{
    p.active=i;this.reset();this.save()
   },false,['三套编队独立自动保存'],undefined,p.active===i)
-  filters.forEach((r,i)=>ui.button('filter-'+i,26+i*41,85,40,20,r,()=>{this.filter=i},false,undefined,undefined,i===this.filter))
+  filters.forEach((r,i)=>ui.button('filter-'+i,26+i*41,85,40,20,r,()=>{this.filter=i;this.page=0},false,undefined,undefined,i===this.filter))
   const shown=lib.towers.all.filter(t=>!this.filter||t.roles.includes(filters[this.filter] as Role))
-  shown.forEach((t,i)=>{
+  pageOf(ui,shown,16,this.page,n=>{this.page=n}).forEach((t,i)=>{
    const x=26+(i%4)*72,y=109+Math.floor(i/4)*39
    const has=d.includes(t.key),open=unlocked(p,t.key)
    const {hot,held}=ui.register('tower-'+t.key,x,y,69,37,()=>{this.key=t.key;this.lv=1},false,[t.name,open?t.desc:'通过第 '+t.unlock+' 关后解锁'])
