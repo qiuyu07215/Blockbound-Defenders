@@ -18,3 +18,4 @@
 
 [第二章战场](docs/screenshots/chapter-2.png)与[守望者预警](docs/screenshots/chief-oracle.png)。两章连续载入不同预警存档，验证页面退出保存不能倒写先前记录。补充 Vitest 复现同槽写入冲突、备份恢复、未来版本及损坏保护、旧版迁移与坏回放隔离。不同页面真正同时写入的原子性不在 Web Storage 保证之内。
 [第三章战场](docs/screenshots/chapter-3.png)与[熔炉巨像预警](docs/screenshots/chief-foundry.png)。拉开路线后重新生成并检查整章图板，在 Chrome 续战验证三个首领的技能预警，另测地基、暂停、倍速、重试和英雄。
+[第四章战场](docs/screenshots/chapter-4.png)与[裂隙王座预警](docs/screenshots/chief-regent.png)。自动校验 6、5、6、5 关的分章数量、24 种非首领的出场记录、每章末波的唯一首领、英雄起点与塔位可操作区域。检查改线后的五张图板、全部地标和虚空截面，复测四个首领预警续战。

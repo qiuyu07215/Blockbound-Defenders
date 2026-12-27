@@ -5,5 +5,5 @@ export function stage(index:number,key:string,name:string,intro:string,coins:num
  const chapter=index<6?0:index<11?1:index<17?2:3
  const paths=routes.split('|').map(points)
  return {index,key,name,intro,coins,waves,routes:paths,pads:points(pads),river:points(river),woods:points(trees),banks:points(banks),props:points(props),
-   landmark,landPos,sites,chapter,biome:chapter,seed:8309+index*519,spawn:paths[0].at(-2)!}
+   landmark,landPos,sites,chapter,biome:chapter,seed:8309+index*519,spawn:paths[0].slice(1,-1).reverse().find(([x,y])=>x>44&&x<596&&y>=84&&y<=298)??paths[0].at(-2)!}
 }

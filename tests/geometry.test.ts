@@ -10,6 +10,11 @@ test('每关都有独立道路，所有塔位在可操作的陆地内',()=>{
   const key=JSON.stringify(map.routes)
   expect(roads.has(key)).toBe(false)
   roads.add(key)
+  const [sx,sy]=map.spawn
+  expect(sx,map.name).toBeGreaterThan(32)
+  expect(sx,map.name).toBeLessThan(608)
+  expect(sy,map.name).toBeGreaterThan(75)
+  expect(sy,map.name).toBeLessThan(300)
   const paths=map.routes.map(r=>new Route(r))
   const river=new Route(map.river)
   for(const def of map.sites)if(def.kind==='fork'){
@@ -38,4 +43,30 @@ test('每关都有独立道路，所有塔位在可操作的陆地内',()=>{
     for(const q of areas.slice(0,idx))expect(distance(p,q),desc).toBeGreaterThan(38)
   }
  }
+})
+test('四个章末关各有一名独立首领，全部敌人在战役中登场',()=>{
+ const bosses=new Set<string>(),units=new Set<string>()
+ expect(lib.levels.all).toHaveLength(22)
+ for(const [chapter,n] of [6,5,6,5].entries()){
+   const maps=lib.levels.all.filter(l=>l.chapter===chapter)
+   expect(maps).toHaveLength(n)
+   for(const l of maps){
+     expect(l.waves.length).toBeGreaterThanOrEqual(5)
+     let count=0
+     for(const wave of l.waves){
+       for(const group of wave.groups){
+         const e=lib.enemies.get(group.enemy)
+         if(e.boss){
+           expect(l).toBe(maps.at(-1))
+           expect(wave).toBe(l.waves.at(-1))
+           bosses.add(e.key);count+=group.count
+         }else units.add(e.key)
+       }
+     }
+     expect(count).toBe(l===maps.at(-1)?1:0)
+   }
+ }
+ expect(bosses.size).toBe(4)
+ expect(units.size).toBeGreaterThanOrEqual(24)
+ expect(bosses.size+units.size).toBe(lib.enemies.all.length)
 })

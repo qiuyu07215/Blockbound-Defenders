@@ -59,6 +59,40 @@ export function stratum(g:Ctx,x:number,y:number,type:number,k:number){
   rect(g,x+a-1,y+b,3,2,type===1?sea[4]:type===2?flame[4]:indigo[4])
  }
 }
+// Far islands sit behind all playable terrain. Their hanging keels taper towards the sky.
+export function firmament(g:Ctx,offset:number){
+ rect(g,0,0,640,360,sky[2])
+ for(let i=0;i<6;i++){
+  const x=(i*129+offset)%730-45,y=60+(i*151+offset)%342-30
+  for(let n=0;n<10;n++){
+    diamond(g,x-84+n*15,y+42-n*7,37,sky[3],10)
+    if(n%3===0)diamond(g,x-45+n*15,y+30-n*7,20,sky[4],4)
+  }
+ }
+ for(let i=0;i<410;i++){
+  const x=(i*1837+Math.floor(i/7)*83+offset)%640
+  const y=(i*i*19+i*37+Math.floor(i/3)*23+offset)%360
+  rect(g,x,y,1,1,i%5?sky[5]:indigo[5])
+  if(i%37===0){rect(g,x-1,y,3,1,ice[5]);rect(g,x,y-1,1,3,ice[5])}
+ }
+ for(let i=0;i<16;i++){
+  const x=(i*173+offset)%640,y=(i*223+offset)%360
+  const r=7+i%4*2
+  box(g,x,y+r*2,4,13,dusk,'stone')
+  box(g,x,y+r,r,8,dusk,'stone',i%5)
+  box(g,x,y+r-7,r,3,island,'stone',i%2)
+  if(i%3)shard(g,x-1,y+r-10,10,3,indigo,3)
+ }
+}
+export function keystone(g:Ctx,x:number,y:number,k:number){
+ stamp(g,'keel-'+k,x-17,y-9,34,58,u=>{
+  const h=13+(k%4)*4
+  if(k%3===1)box(u,16,9+h+10,5,14,dusk,'stone',k%5)
+  box(u,17,9+h+4,10,h,dusk,'stone',k%7)
+  box(u,17,9+h-3,16,h-3,dusk,'stone',k%6)
+  box(u,17,13,16,4,island,'stone',k%3)
+ })
+}
 
 export function shard(g:Ctx,x:number,y:number,h:number,r:number,p:Palette,tilt=0){
  const u=x+tilt,v=y-h,d=Math.floor(r*.65)

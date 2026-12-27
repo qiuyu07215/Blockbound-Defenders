@@ -7,6 +7,9 @@ import {rect,type Ctx} from './assets/ink'
 import {icon,imported} from './assets/icons'
 import {tower} from './assets/towers'
 import {unit} from './assets/units'
+import {landmark} from './assets/landmarks'
+import {regions,outcrop} from './assets/strata'
+import {tree} from './assets/land'
 import {FieldView} from './view/field'
 import {Battle} from './core/battle'
 import {setup} from './core/state'
@@ -91,6 +94,30 @@ function mapSheet(ch:number){
   panel(p,x,y,640,24,'dark')
   label(p,x+15,y+12,(l.index+1)+'  '+l.name+'    '+l.waves.length+' 波    '+l.routes.length+' 路    '+l.pads.length+' 个塔位',cream)
   p.drawImage(cell.canvas,x,y+24)
+ }
+ if(list.length%2){
+   const x=640,y=p.canvas.height-384
+   const region=regions[ch]
+   panel(p,x,y,640,24,'dark')
+   label(p,x+15,y+12,chapterNames[ch]+'    地标与岩层    1×',cream)
+   rect(p,x,y+24,640,360,region.liquid[1])
+   for(const [idx,l] of list.entries()){
+    const u=x+10+idx*124
+    grid(p,u,y+36,122,130)
+    landmark(p,l.landmark,u+60,y+127,12)
+    label(p,u+60,y+151,l.name,cream,'center')
+   }
+   for(let i=0;i<6;i++){
+    const u=x+10+i*104
+    grid(p,u,y+178,102,104)
+    if(ch)outcrop(p,u+50,y+263,ch,i)
+    else tree(p,u+50,y+263,i)
+   }
+   for(const [i,key] of (['floor','wall','trail','bridge','liquid'] as const).entries()){
+    const u=x+12+i*124
+    label(p,u+54,y+310,['地表','岩壁','道路','栈桥','河谷'][i],cream,'center')
+    for(const [j,c] of region[key].entries())rect(p,u+j*16,y+328,16,28,c)
+   }
  }
  return p
 }

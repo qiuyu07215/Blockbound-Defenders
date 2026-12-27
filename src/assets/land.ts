@@ -2,7 +2,7 @@ import {distance,nearestOn,random,type Pair,type Point,xy} from '../core/math'
 import {box,diamond,grass,line,moss,rect,rock,shade,stamp,surface,timber,pal,type Ctx,type Palette} from './ink'
 
 import type {Landscape,Level} from '../data/types'
-import {regions,water,floorDetail,stratum,smallRock,outcrop} from './strata'
+import {regions,water,floorDetail,stratum,smallRock,outcrop,firmament,keystone} from './strata'
 import {Route} from '../core/path'
 export {sample} from '../data/meadow'
 export {water}
@@ -95,6 +95,22 @@ export function landscape(source:Landscape):Terrain{
  const ripples:Pair[]=[]
  const cols=44,rows=52
  const heights:number[]=[]
+ const sky=biome===3
+ const level=s as Partial<Level>
+ if(sky)firmament(g,s.seed)
+ const unsupported=(x:number,y:number)=>{
+   const p=xy(x,y)
+   const rim=Math.min(x,640-x,y,360-y)
+   if(rim>58&&dist(road,x,y)<80)return false
+   if(padDist(s,p)<36||level.sites?.some(a=>distance(p,xy(...a.pos))<32))return false
+   if(level.landPos&&Math.abs(level.landPos[0]-x)<51&&Math.abs(y-level.landPos[1])<34)return false
+   if(dist(road,x,y)<32)return false
+   return rim<40+16*Math.sin((x+y+s.seed)/40)||dist(road,x,y)>90
+ }
+ const missing=(x:number,y:number)=>{
+   const j=Math.round((y+16)/8), i=Math.round((x+32-j%2*16)/32)
+   return sky&&heights[j*22+i]<0
+ }
  const road=new Float32Array(640*360),river=new Float32Array(640*360)
  // Distances are sampled in two-pixel cells to retain stepped edges.
  const dist=(arr:Float32Array,x:number,y:number)=>arr[(Math.max(0,Math.min(359,y))&~1)*640+(Math.max(0,Math.min(639,x))&~1)]
@@ -107,13 +123,18 @@ export function landscape(source:Landscape):Terrain{
   const x=i*32+(j%2)*16-32,y=j*8-16,p=xy(x,y)
   const bank=Math.min(...s.banks.map(([cx,cy])=>Math.abs(x-cx)+Math.abs(y-cy)*1.55))
   const path=dist(road,x,y),d=dist(river,x,y)
-  const z=d<27?-6:(path>33&&padDist(s,p)>31&&d>42?bank<45?24:bank<94?12:0:0)
+  const z=sky&&unsupported(x,y)?-12:d<27?-6:(path>33&&padDist(s,p)>31&&d>42?bank<45?24:bank<94?12:0:0)
   heights.push(z)
+  if(sky){
+   if(z<0){
+    if(int(3))ripples.push([x+int(8)-4,y+3])
+    continue
+   }
+   keystone(g,x,y,int(12))
+  }
   if(z===-6){
    diamond(g,x,y+6,17,liquid[d>18?4:d>11?3:2],9)
-   if(biome===3){
-    if(int(3)===0)rect(g,x+int(5),y+6,1,1,liquid[5])
-   }else for(let a=0;a<5;a++){
+   for(let a=0;a<5;a++){
     const dx=int(10)-4,dy=int(6)-3
     line(g,x+dx,y+6+dy,x+dx+5,y+4+dy,liquid[d>16?5:3],biome===2?2:1)
    }
@@ -175,6 +196,7 @@ export function landscape(source:Landscape):Terrain{
     if(i<5)rect(g,x-1,y+1,3,1,color)
    }
   }
+  if(missing(x,y))continue
   if(rd>17&&d>36&&padDist(s,xy(x,y))>17&&n<385&&heights[Math.floor((y+16)/8)*22+Math.floor((x+32)/32)]===0){
    if(biome)floorDetail(g,x,y,n,biome,int(13)===1)
    else tufts(g,x,y,n,int(11)===1)
@@ -192,10 +214,10 @@ export function landscape(source:Landscape):Terrain{
   box(g,x,y+3,4,10,bridge,biome?'brick':'log')
   box(g,x,y-4,4,2,biome===2?earth:stone,'plate')
  }
- for(const [x,y] of s.props)if(dist(river,x,y)>33&&dist(road,x,y)>19&&padDist(s,xy(x,y))>22){if(biome)smallRock(g,x,y,biome,x+y);else boulder(g,x,y)}
+ for(const [x,y] of s.props)if(!missing(x,y)&&dist(river,x,y)>33&&dist(road,x,y)>19&&padDist(s,xy(x,y))>22){if(biome)smallRock(g,x,y,biome,x+y);else boulder(g,x,y)}
  const trees:Pair[]=[]
  for(const [x,y] of s.woods){
-  if(dist(river,x,y)<35)continue
+  if(missing(x,y)||dist(river,x,y)<35)continue
   if('landPos' in s){
    const [cx,cy]=s.landPos as Pair
    if(Math.abs(x-cx)<52&&y>=cy-51&&y<=cy+67)continue
@@ -207,7 +229,7 @@ export function landscape(source:Landscape):Terrain{
  }
  trees.sort((a,b)=>a[1]-b[1]).forEach(([x,y],i)=>biome?outcrop(g,x,y,biome,i%6):tree(g,x,y,i%6))
  for(const [x,y] of s.pads)pad(g,x,y)
- return {base:g.canvas,biome,detour,ripples:ripples.filter(([x,y])=>dist(road,x,y)>17&&dist(river,x,y)<23),trees}
+ return {base:g.canvas,biome,detour,ripples:ripples.filter(([x,y])=>dist(road,x,y)>17&&(sky?missing(x,y-16):dist(river,x,y)<23)),trees}
 }
 export function drawLand(g:Ctx,scene:Terrain,t:number,diverted=false){
  g.drawImage(scene.base,0,0)
