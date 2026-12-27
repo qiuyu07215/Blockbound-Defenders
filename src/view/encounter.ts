@@ -4,13 +4,13 @@ import {spellStats} from '../core/actors'
 import {rate,towerPower} from '../core/combat'
 import {clamp,distance,xy} from '../core/math'
 import {snap} from '../core/path'
-import {siteInfo,type Command,type Config,type Replay,type Tower} from '../core/state'
+import {siteInfo,bridgeRadius,relayRadius,ruinRadius,type Command,type Config,type Replay,type Tower} from '../core/state'
 import {lib} from '../data/library'
 import {kindNames,targetNames,type TowerDef} from '../data/types'
 import {isGuard,skillPrice} from '../data/towers'
 import {unit} from '../assets/units'
 import {icon} from '../assets/icons'
-import {line,rect,type Ctx} from '../assets/ink'
+import {diamond,line,rect,type Ctx} from '../assets/ink'
 import {FieldView,range} from './field'
 import {cream,gray,label,mint,panel,resources,ring,sky,white} from './ui'
 import type {Controls} from './controls'
@@ -167,8 +167,13 @@ export class Encounter{
   const preview=/^build-(\d)$/.exec(ui.hover)
   if(t){
    range(g,x,y,t.stats.range,sky)
+   if(t.def.roles.includes('联动'))this.links(x,y,t)
    if(isGuard(t.def))this.view.rally(g,t.rally)
-  }else if(preview)range(g,x,y,lib.towers.get(b.config.loadout[Number(preview[1])]).range)
+  }else if(preview){
+   const choice=lib.towers.get(b.config.loadout[Number(preview[1])])
+   range(g,x,y,choice.range)
+   if(choice.roles.includes('联动'))this.links(x,y)
+  }
   const action=(id:string,i:number,img:string,price:string,desc:string[],go:()=>void,disabled=false,n=5)=>{
     const p=ring(cx,cy,i,n,46)
     const outer=xy(cx+(p.x-cx)*.45,cy+(p.y-cy)*.45)
@@ -204,25 +209,55 @@ export class Encounter{
   ui.button('cancel',cx-10,cy-10,21,21,'',()=>this.cancel(),false,['收起'],'close')
   ui.hint=undefined
  }
+ private links(x:number,y:number,built?:Tower){
+  const {b,ui:{g}}=this,p=built??{x,y}
+  if(built&&built.jam>b.tick)return
+  const source=b.relayFor(p)
+  for(const target of [...b.towers.filter(t=>t&&b.canLink(p,t)),source]){
+   if(!target)continue
+   const c=source===target?cream:mint
+   line(g,x,y,target.x,target.y,'#1d1c37',3)
+   line(g,x,y,target.x,target.y,c)
+   for(let i=1;i<=3;i++){
+    const f=i/3
+    diamond(g,x+(target.x-x)*f,y+(target.y-y)*f,2,c,2)
+   }
+  }
+ }
  private summary(t:Tower){
   const {ui,b}=this,g=ui.g
   panel(g,5,308,222,47,'dark')
   label(g,13,320,t.def.name+'  '+t.lv+' 级',cream)
-  label(g,218,320,t.network?'供能 '+t.network:t.aura?'辉光增益':kindNames[t.def.kind],sky,'right')
-  const atk=Math.round(towerPower(b,t)),sec=(t.stats.delay/25/rate(b,t)).toFixed(2)
+  const net=['未连接','联机','供能','协同']
+  const status=t.jam>b.tick?'干扰中':t.network?net[t.network]+' +'+(t.network*8+b.tech('clock')*4)+'%':t.aura?'辉光增益':kindNames[t.def.kind]
+  label(g,218,320,status,t.jam>b.tick?'#ff8566':sky,'right')
+  const atk=Math.round(towerPower(b,t)),sec=(Math.ceil(t.stats.delay/rate(b,t))/25).toFixed(2)
   label(g,13,339,'伤害 '+atk+'  间隔 '+sec+'s  范围 '+t.stats.range)
  }
  private siteMenu(){
   const {ui,b}=this,g=ui.g
   const index=this.site,s=b.sites[index],k=s.def.kind,info=siteInfo[k]
-  const x=clamp(s.x-125,6,384),y=s.y<170?s.y+10:s.y-126
-  const done=s.on&&k!=='bell'&&k!=='bridge'
-  const reason=s.jam>b.tick?'干扰中':s.cool>b.tick?'冷却 '+Math.ceil((s.cool-b.tick)/25)+' 秒':done?k==='mine'?'剩余 '+s.remaining+' 次':'已启用':!b.wave&&['bell','bridge','cache'].includes(k)?'开战后可用':''
+  const x=s.x<320?Math.min(384,s.x+55):Math.max(6,s.x-305),y=clamp(s.y-54,41,217)
+  line(g,s.x,s.y-8,x>s.x?x:x+249,y+44,'#32253b',3)
+  line(g,s.x,s.y-8,x>s.x?x:x+249,y+44,cream)
+  const status=b.siteStatus(index)
+  const reason={closed:'不可用',jam:'干扰中',cooldown:'冷却 '+Math.ceil((s.cool-b.tick)/25)+' 秒',active:k==='mine'?'剩余 '+Math.min(s.remaining,b.payoutsLeft)+' 次':'已启用',waiting:'开战后可用',depleted:'出兵已结束',passed:'该路出兵结束',price:'不足 '+info.price,ready:'启用  '+info.price}[status]
+  const r=k==='relay'?relayRadius:k==='bridge'?bridgeRadius:k==='ruin'?ruinRadius:0
+  if(r)range(g,s.x,s.y,r,k==='relay'?cream:sky)
+  if(k==='relay'){
+    for(const t of b.towers)if(t?.def.roles.includes('联动')&&t.jam<=b.tick&&distance(t,s)<=r){
+     line(g,s.x,s.y,t.x,t.y,cream,2)
+     diamond(g,t.x,t.y,4,mint,3)
+    }
+  }
+  const left=Math.min(b.payoutsLeft,3)
+  const desc=k==='mine'&&!s.on&&left<3?'剩余出兵 '+left+' 波，可得 '+left*32+' 晶石':info.desc
+  ui.register('site-panel',x,y,250,87,()=>{})
   panel(g,x,y,250,87)
   panel(g,x+4,y+4,242,48,'dark')
   label(g,x+125,y+17,info.name,cream,'center')
-  label(g,x+125,y+37,info.desc,white,'center')
-  ui.button('activate',x+5,y+56,154,25,reason||'启用  '+info.price,()=>{if(this.cmd({op:'use',index}))this.cancel()},!!reason||b.coins<info.price,undefined,'gem')
+  label(g,x+125,y+37,desc,white,'center')
+  ui.button('activate',x+5,y+56,154,25,reason,()=>{if(this.cmd({op:'use',index}))this.cancel()},status!=='ready',undefined,'gem')
   ui.button('cancel',x+163,y+56,81,25,'取消',()=>this.cancel())
  }
  private hud(){

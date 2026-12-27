@@ -145,7 +145,10 @@ function boss(b:Battle,e:Enemy){
  const trait=e.def.trait
  b.effect('nova',e,e,18,78)
  for(const a of b.allies)if(distance(a,e)<78)wound(b,a,(trait==='chief'?85:54)*stage)
- if(trait==='deep'||trait==='rift')for(const t of b.towers)if(t&&distance(e,t)<78)t.jam=b.tick+30+stage*9
+ if(trait==='deep'||trait==='rift'){
+  for(const t of b.towers)if(t&&distance(e,t)<78)t.jam=Math.max(t.jam,b.tick+30+stage*9)
+  b.network()
+ }
  if(trait==='ash')e.barrier=Math.max(e.barrier,stage*52)
  if(trait==='rift')e.s+=14*stage
  const add=trait==='chief'?'wolf':trait==='deep'?'wisp':trait==='ash'?'bat':'ray'
@@ -178,7 +181,7 @@ function special(b:Battle,e:Enemy){
   const near=b.towers.filter(tower=>tower&&distance(tower,e)<87).sort((a,c)=>distance(a!,e)-distance(c!,e))[0]
   if(near){
    if(k==='curse')near.curse=t+90
-   else near.jam=t+43
+   else near.jam=Math.max(near.jam,t+43)
    b.effect('curse',e,near,12)
   }
   if(k==='sabotage'){

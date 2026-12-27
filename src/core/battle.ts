@@ -3,7 +3,7 @@ import {TICKS,type Level,type HeroDef,type TowerDef,type EnemyDef,targetNames} f
 import {towerStats,skillPrice,isGuard} from '../data/towers'
 import {type Point,xy,distance,clamp,random} from './math'
 import {Route,snap} from './path'
-import {Report,siteInfo,type Command,type Config,type Tower,type Ally,type Enemy,type FX,type Phase,type Field,type Projectile,type RecordEntry,type Replay,type Site} from './state'
+import {Report,siteInfo,bridgeRadius,ruinRadius,relayRadius,linkRadius,boostedRadius,type Command,type Config,type Tower,type Ally,type Enemy,type FX,type Phase,type Field,type Projectile,type RecordEntry,type Replay,type Site} from './state'
 import {hit,updateAttacks,freeze} from './combat'
 import {updateEnemies,updateAllies,cast,fields} from './actors'
 
@@ -139,6 +139,7 @@ export class Battle{
    if(t.lv===4||!this.spend(cost,t.def.key))return false
    t.spent+=cost;t.lv++
   }else if(c.op==='branch'){
+   if(!Number.isInteger(c.index)||c.index<0||c.index>1)return false
    const s=t.def.skills[c.index],rank=t.ranks[c.index]
    if(t.lv!==4||!s||rank>=3)return false
    const cost=skillPrice(s,rank)
@@ -180,17 +181,23 @@ export class Battle{
    }
   }
  }
+ relayFor(t:Point){
+  return this.sites.find(s=>s.def.kind==='relay'&&s.on&&s.jam<=this.tick&&distance(s,t)<=relayRadius)
+ }
+ canLink(a:Point,t:Tower){
+  if(t===a||!t.def.roles.includes('联动')||t.jam>this.tick)return false
+  return distance(a,t)<=(this.relayFor(a)||this.relayFor(t)?boostedRadius:linkRadius)
+ }
  network(){
   const list=this.towers.filter((t):t is Tower=>!!t)
-  const relays=this.sites.filter(s=>s.def.kind==='relay'&&s.on&&s.jam<=this.tick)
   const machines=list.filter(t=>t.def.roles.includes('联动')&&t.jam<=this.tick)
-  const coverage=(t:Tower)=>relays.some(s=>distance(t,s)<=135)
+  const coverage=(t:Tower)=>this.relayFor(t)
   for(const t of list){
    t.links=[];t.network=0;t.aura=0
    for(const b of machines)if(t!==b&&b.def.style==='beacon'&&distance(b,t)<=b.stats.range)t.aura=Math.max(t.aura,.1+.035*b.lv+b.stats.bonus('aura'))
   }
   for(const a of machines)for(const b of machines){
-   if(a!==b&&distance(a,b)<=(coverage(a)||coverage(b)?154:107))a.links.push(b.pad)
+   if(this.canLink(a,b))a.links.push(b.pad)
   }
   const visited=new Set<number>()
   for(const start of machines){
@@ -203,16 +210,28 @@ export class Battle{
    for(const t of batch)t.network=(batch.length>=2||coverage(t))?(source?(count>=2?3:2):1):0
   }
  }
- private use(index:number){
+ get payoutsLeft(){
+  return this.level.waves.length-this.wave+Number(!this.wavePaid)
+ }
+ siteStatus(index:number){
   const s=this.sites[index]
-  if(!s||s.cool>this.tick||s.jam>this.tick)return false
+  if(!Number.isInteger(index)||!s||this.ended)return 'closed'
+  if(s.jam>this.tick)return 'jam'
+  if(s.cool>this.tick)return 'cooldown'
   const k=s.def.kind
-  if(s.on&&!['bell','bridge'].includes(k))return false
-  if(!this.wave&&['bell','bridge','cache'].includes(k))return false
-  if(k==='mine'&&this.wave===this.level.waves.length&&this.wavePaid)return false
+  if(s.on&&!['bell','bridge'].includes(k))return 'active'
+  if(!this.wave&&['bell','bridge','cache'].includes(k))return 'waiting'
+  if(k==='mine'&&!this.payoutsLeft)return 'depleted'
+  if(k==='fork'&&(this.wave===this.level.waves.length&&!this.queue.some(q=>q.path===(s.def.route??0))))return 'passed'
+  if(this.coins<siteInfo[k].price)return 'price'
+  return 'ready'
+ }
+ private use(index:number){
+  if(this.siteStatus(index)!=='ready')return false
+  const s=this.sites[index],k=s.def.kind
   if(!this.spend(siteInfo[k].price,'site-'+k))return false
   s.on=true
-  if(k==='mine')s.remaining=3
+  if(k==='mine')s.remaining=Math.min(3,this.payoutsLeft)
   if(k==='bell'){
    for(const e of this.enemies){freeze(this,e,75);e.reveal=this.tick+200;e.hidden=false}
    s.cool=this.tick+32*TICKS
@@ -272,7 +291,7 @@ export class Battle{
    this.spawn(lib.enemies.get(q.key),this.fork.get(q.path)??q.path)
   }
   if(!this.queue.length&&!this.wavePaid)this.payout()
-  if(this.tick%25===0)this.network()
+  if(this.towers.some(t=>t?.jam===this.tick)||this.sites.some(s=>s.def.kind==='relay'&&s.jam===this.tick))this.network()
   this.fx=this.fx.filter(f=>f.born+f.life>this.tick)
   fields(this)
   updateAllies(this)
@@ -280,11 +299,11 @@ export class Battle{
   for(const site of this.sites){
    if(site.jam>this.tick||!site.on)continue
    if(site.def.kind==='ruin'&&this.tick%25===0){
-    const e=this.enemies.find(e=>e.hp>0&&!e.hidden&&distance(e,site)<94)
+    const e=this.enemies.filter(e=>e.hp>0&&!e.hidden&&!e.ghost&&distance(e,site)<=ruinRadius).sort((a,b)=>a.remaining-b.remaining)[0]
     if(e){hit(this,e,18,'physical','site-ruin');this.effect('bolt',site,e)}
    }
    if(site.def.kind==='bridge'&&site.remaining>this.tick){
-    for(const e of this.enemies)if(!e.def.air&&!e.def.boss&&distance(e,site)<=62)e.stop=Math.max(e.stop,this.tick+2)
+    for(const e of this.enemies)if(!e.def.air&&!e.def.boss&&distance(e,site)<=bridgeRadius)e.stop=Math.max(e.stop,this.tick+2)
    }
   }
   updateEnemies(this)

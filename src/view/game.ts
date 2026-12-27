@@ -178,6 +178,7 @@ export class Game{
   return {
     screen:this.screen==='battle'?e!.screen:this.screen,regions:this.ui.regions.map(({id,x,y,w,h,disabled})=>({id,x,y,w,h,disabled})),
     tick:b?.tick??0,phase:b?.phase??'',hp:b?.hp??0,coins:b?.coins??0,wave:b?.wave??0,speed:e?.clock.speed??1,
+    network:b?.towers.map(t=>t?.network??0)??[],sites:b?.sites.map((s,i)=>({kind:s.def.kind,on:s.on,status:b.siteStatus(i),remaining:s.remaining}))??[],
     pads:b?.towers.map(t=>t&&[t.def.key,t.lv,t.target,...t.ranks])??[],
     chief:b?.enemies.find(v=>v.def.boss)?.def.key,warning:b?.enemies.some(v=>v.warning>b.tick),
     enemies:b?.enemies.length??0,skills:b?.heroesCd.slice()??[],hero:b?[b.hero.x,b.hero.y]:[],kills:b?.stats.defeated??0,

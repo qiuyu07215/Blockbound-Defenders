@@ -58,12 +58,17 @@ export class Report{
  output(key:string):Output{return this.bySource[key]??={cost:0,refund:0,hits:0,damage:0,effective:0,overkill:0,kills:0}}
  income(wave:number):Income{return this.byWave[wave]??={loot:0,wave:0,early:0,terrain:0,spent:0,refund:0}}
 }
+export const relayRadius=135
+export const linkRadius=107
+export const boostedRadius=154
+export const bridgeRadius=62
+export const ruinRadius=94
 export const siteInfo={
- mine:{name:'翠晶矿脉',price:45,icon:'vanilla:diamond_pickaxe',desc:'未来 3 次完成出兵，各得 32 晶石'},
- bell:{name:'回声古钟',price:22,icon:'craftiverse:ancient_chime',desc:'使全场敌人停步 3 秒并显形 8 秒'},
- relay:{name:'导能基座',price:72,icon:'thermal:energy_cell',desc:'供能并延长 135 内的机械连接'},
- bridge:{name:'吊桥绞盘',price:16,icon:'create:water_wheel',desc:'封锁附近桥面 6 秒，阻挡地面敌人'},
- ruin:{name:'废弃岗哨',price:78,icon:'vanilla:stone_bricks',desc:'修复旧塔，每秒发射一枚碎石'},
+ mine:{name:'翠晶矿脉',price:45,icon:'vanilla:diamond_pickaxe',desc:'后续最多 3 波出兵后各得 32 晶石'},
+ bell:{name:'回声古钟',price:22,icon:'craftiverse:ancient_chime',desc:'全场基础定身 3 秒，显形 8 秒'},
+ relay:{name:'导能基座',price:72,icon:'thermal:energy_cell',desc:'为 135 内机械供能，连接延至 154'},
+ bridge:{name:'吊桥绞盘',price:16,icon:'create:water_wheel',desc:'封路 6 秒，首领与飞行单位除外'},
+ ruin:{name:'废弃岗哨',price:78,icon:'vanilla:stone_bricks',desc:'每秒对 94 内的前排投掷碎石'},
  cache:{name:'秘藏石匣',price:0,icon:'star',desc:'获得 45 晶石，惊动两只岩爪狼'},
  fork:{name:'岔道机关',price:56,icon:'vanilla:oak_planks',desc:'改变后续来敌的路线，绕经支路'}
 }

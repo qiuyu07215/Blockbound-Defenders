@@ -7,6 +7,7 @@ import {landmark} from '../assets/landmarks'
 import {gate,sign,siteSprite} from '../assets/scenery'
 import {clamp,type Point} from '../core/math'
 import type {Battle} from '../core/battle'
+import {bridgeRadius} from '../core/state'
 import type {Ally,Enemy,FX,Projectile,Tower} from '../core/state'
 import {cream,label,mint,sky} from './ui'
 
@@ -156,7 +157,24 @@ export class FieldView{
    diamond(g,p.x,p.y,4,'#7e3d2e',3);diamond(g,p.x,p.y-1,3,cream,2)
   }
  }
- for(const s of b.sites)siteSprite(g,s,t)
+ for(const s of b.sites){
+   const k=s.def.kind
+   if(k==='bridge'&&s.remaining>t&&s.jam<=t){
+     range(g,s.x,s.y,bridgeRadius,sky)
+     label(g,s.x,s.y-26,Math.ceil((s.remaining-t)/25)+' 秒',sky,'center')
+   }
+   if(k==='mine'&&s.on&&s.remaining&&b.payoutsLeft>0&&s.jam<=t){
+     for(let i=0;i<Math.min(s.remaining,b.payoutsLeft);i++)diamond(g,s.x-6+i*6,s.y-24,2,mint,2)
+   }
+   if(k==='relay'&&s.on&&s.jam<=t)for(const tower of b.towers){
+     if(!tower||tower.jam>t||!tower.def.roles.includes('联动')||b.relayFor(tower)!==s)continue
+     for(let j=1;j<12;j++){
+      const f=j/12
+      rect(g,s.x+(tower.x-s.x)*f,s.y+(tower.y-s.y)*f,2,2,j===Math.floor(t/3)%12?cream:'#ffce7790')
+     }
+   }
+   siteSprite(g,s,t)
+ }
  for(const tower of b.towers)if(tower){
   for(const i of tower.links)if(i>tower.pad){
    const a=b.towers[i]!,v=(t%40)/40
@@ -188,11 +206,14 @@ export class FieldView{
  private arrows(g:Ctx,t:number){
   const {b}=this
   const fork=b.sites.find(s=>s.def.kind==='fork'&&s.on)
+  const marked:Point[]=[]
   for(let i=0;i<b.level.routes.length;i++){
     const path=fork&&(fork.def.route??0)===i?b.routes.at(-1)!:b.routes[i]
     const color=[cream,sky,mint][i%3]
     for(let s=36+Math.floor(t*.8)%52;s<path.length-36;s+=52){
       const a=path.at(s),q=path.at(s+5)
+      if(a.x<9||a.x>631||marked.some(p=>(p.x-a.x)**2+(p.y-a.y)**2<16*16))continue
+      marked.push(a)
       const dx=q.x-a.x,dy=q.y-a.y
       for(const n of [-1,1]){
         const x=a.x-dx+n*dy*.7,y=a.y-dy-n*dx*.7
