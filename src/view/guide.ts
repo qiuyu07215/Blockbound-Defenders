@@ -56,7 +56,7 @@ export class Guide{
   if(this.group===0){
    const e=lib.enemies.get(d.key)
    unit(g,358,158,e.look,pose,e.boss||e.look==='giant'?1:2)
-   label(g,428,121,(e.boss?'首领  ·  ':'')+(e.air?'飞行':'地面')+'    突破 -'+e.loss,sky)
+   label(g,428,121,(e.boss?'首领  ·  ':'')+(e.air?'飞行':'地面')+(e.boss?'    抵门即败':'    突破 -'+e.loss),sky)
    label(g,428,142,'基础生命 '+e.hp+'    攻击 '+e.hit)
    label(g,428,163,'速度 '+e.speed+'    击败 +'+e.loot,mint)
    label(g,306,202,'护甲 '+Math.round(e.armor*100)+'%    法抗 '+Math.round(e.resist*100)+'%    控抗 '+Math.round(e.cc*100)+'%',gray)

@@ -10,7 +10,7 @@ export const heroes:HeroDef[]=[
  spell('citadel','不落之城','flag',38,105,176,'震荡敌群，友军获得 8 秒护盾')]},
  {key:'scout',look:'scout',name:'松羽',title:'林地游侠',hp:225,armor:.12,power:18,delay:15,range:103,speed:96,kind:'physical',desc:'移动快，远射飞行目标，布设陷阱。',skills:[
  spell('volley','散射','bow',8,48,68,'向目标区域射出箭雨'),
- spell('trap','绊索','web',13,46,28,'布下持续 6 秒的束缚陷阱'),
+ spell('trap','绊索','web',13,46,28,'束缚地面 6 秒，每秒伤害一次'),
  spell('mark','鹰瞳','craftiverse:sky_lens',16,65,38,'揭露并使目标易伤 40%，持续 8 秒'),
  spell('falcon','猎隼突袭','feather',40,94,230,'无视防御，残血敌人承受双倍伤害')]},
  {key:'mage',look:'mage',name:'琉灯',title:'元素术士',hp:190,armor:.08,power:35,delay:32,range:90,speed:73,kind:'magic',desc:'远程法术冻结敌人，快速转移阵地。',skills:[

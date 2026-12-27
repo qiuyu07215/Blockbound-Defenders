@@ -12,7 +12,7 @@ test('独立编译的扩展包可以翻页、替换编队并使用自定义单�
    resolve:{alias:[{find:'./expansions',replacement:resolve('tests/fixtures/pack.ts')}]}
  }
  await build(config)
- const app=await preview({...config,preview:{port:4392,host:'127.0.0.1',strictPort:false}})
+ const app=await preview({...config,preview:{port:0,host:'127.0.0.1',strictPort:false}})
  try{
    const p=player(page)
    await page.goto(app.resolvedUrls!.local[0]+'?inspect=1')

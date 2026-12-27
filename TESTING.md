@@ -21,3 +21,7 @@
 [第四章战场](docs/screenshots/chapter-4.png)与[裂隙王座预警](docs/screenshots/chief-regent.png)。自动校验 6、5、6、5 关的分章数量、24 种非首领的出场记录、每章末波的唯一首领、英雄起点与塔位可操作区域。检查改线后的五张图板、全部地标和虚空截面，复测四个首领预警续战。
 [基座预览](docs/screenshots/relay.png) · [机械协同](docs/screenshots/network.png) · [改线](docs/screenshots/detour.png)。tests/terrain.test.ts 在独立用例中直接生成干扰、首领等目标，对应机制测试不计入通关。e2e/terrain.spec.ts 通过前关正常获胜获得存档，实际点击矿脉、绞盘、基座、两座塔与岔道，检查冷却、费用、连接等级和冻结中的战斗时刻。
 P11 的扩展测试使用 test-isle。Vitest 检查同名、跨包、前置关系和整体回滚。Playwright 独立编译该包，实际翻页选择英雄、装备与塔，打开新增章节，建塔后重新读档。另从正式构建在 1366×768 和 1920×1080 检查菜单、音频、成长、编队、三槽切换及导入导出。
+
+## 专精与战斗回归
+
+在项目根目录运行 `npm test` 与 `npm run e2e -- towers.spec chiefs.spec terrain.spec packs.spec`。单元用例在固定距离放置目标，逐档测量伤害、状态、守卫、脉冲、英雄与装备的实际数值。单元用例的布置不计入通关策略。Chrome 的逐塔用例进入正常推进至终章的战斗，用击杀所得和已有防御的回收款在战术暂停中依次点击 16 种塔的建造、三级升级、两个专精各三级、索敌或集结、出售。检查 96 次专精购买、满级禁用和逐笔余额。端口由系统分配，可避开 Windows 预留端口。

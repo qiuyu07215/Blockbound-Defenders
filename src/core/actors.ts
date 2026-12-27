@@ -63,6 +63,7 @@ export function cast(b:Battle,index:number,point:Point){
 }
 function tickField(b:Battle,f:Field){
  if(f.next>b.tick)return
+ const pulse=f.next
  f.next+=f.kind==='trap'?5:f.kind==='array'?14:25
  const targets=b.enemies.filter(e=>e.hp>0&&distance(e,f)<=f.radius&&!e.ghost)
  if(f.kind==='array'){
@@ -74,7 +75,7 @@ function tickField(b:Battle,f:Field){
   if(f.kind==='trap'){
     if(e.def.air)continue
     freeze(b,e,7)
-    if((f.until-b.tick)%25===0)hit(b,e,f.power,'physical','hero')
+    if((f.until-pulse)%TICKS===0)hit(b,e,f.power,'physical','hero')
   }else{
    if(f.kind==='storm')slow(b,e,.55,30)
    hit(b,e,f.power,'magic','hero')
@@ -150,7 +151,7 @@ function boss(b:Battle,e:Enemy){
   b.network()
  }
  if(trait==='ash')e.barrier=Math.max(e.barrier,stage*52)
- if(trait==='rift')e.s+=14*stage
+ if(trait==='rift'){e.s+=14*stage;e.uidBlock=0}
  const add=trait==='chief'?'wolf':trait==='deep'?'wisp':trait==='ash'?'bat':'ray'
  for(let i=0;i<stage;i++)b.spawn(lib.enemies.get(add),e.path,Math.max(0,e.s-12*i-4),true)
 }
@@ -158,7 +159,6 @@ function special(b:Battle,e:Enemy){
  const k=e.def.trait,age=e.age,t=b.tick
  if(e.def.boss){boss(b,e);return}
  e.hidden=k==='hide'&&age%160>=62&&e.reveal<=t&&!e.uidBlock
- e.ghost=k==='phase'&&age%150>=125
  if(k==='sprout'&&t-e.hitAt>55)e.hp=Math.min(e.max,e.hp+e.max*.015/TICKS)
  if(k==='medic'&&age%100===0){
   for(const v of b.enemies)if(v!==e&&v.hp>0&&v.hp<v.max&&distance(e,v)<=64){
@@ -168,7 +168,7 @@ function special(b:Battle,e:Enemy){
  if(k==='call'&&age%170===0&&e.calls<2){
   b.spawn(lib.enemies.get('runner'),e.path,Math.max(0,e.s-10),true);e.calls++;b.effect('revive',e)
  }
- if(k==='blink'&&age%175===0){e.s+=49;b.effect('blink',e,b.routes[e.path].at(e.s),12,10)}
+ if(k==='blink'&&age%175===0){e.s+=49;e.uidBlock=0;b.effect('blink',e,b.routes[e.path].at(e.s),12,10)}
  if(k==='dispel'&&age%135===0){
   for(const v of b.enemies)if(v.hp>0&&distance(v,e)<70){
    v.exposed=v.stop=v.lift=v.weak=v.slowEnd=v.chill=0;v.toxin=v.fire=undefined
@@ -220,6 +220,8 @@ export function updateEnemies(b:Battle){
  for(const e of list){
   if(e.hp<=0)continue
   e.age++
+  // A root can stop movement, but must never prolong a phase until the root expires.
+  if(e.def.trait==='phase')e.ghost=e.age%150>=125
   for(const dot of [e.fire,e.toxin])if(dot&&dot.until>tick)hit(b,e,dot.per,'magic',dot.source)
   if(e.hp<=0)continue
   b.stats.enemyTicks++
@@ -233,8 +235,9 @@ export function updateEnemies(b:Battle){
   e.remaining=path.length-e.s
   Object.assign(e,path.at(e.s))
   if(e.remaining<=0){
-   b.hp-=e.def.loss;b.stats.leaks++
-   b.effect('leak',e,e,20,14,'-'+e.def.loss)
+   const loss=e.def.boss?Math.max(0,b.hp):e.def.loss
+   b.hp-=loss;b.stats.leaks++
+   b.effect('leak',e,e,20,14,'-'+loss)
    e.hp=0
   }
  }

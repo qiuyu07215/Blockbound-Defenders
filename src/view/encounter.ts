@@ -141,7 +141,7 @@ export class Encounter{
   }
   for(const e of b.enemies){
    if(Math.abs(ui.x-e.x)<13&&ui.y<e.y&&ui.y>e.y-30){
-    ui.hint=[e.def.name+'  '+Math.ceil(e.hp)+'/'+e.max,e.def.desc,'护甲 '+Math.round(e.def.armor*100)+'%  法抗 '+Math.round(e.def.resist*100)+'%']
+    ui.hint=[e.def.name+'  '+Math.ceil(e.hp)+'/'+e.max,e.def.desc,...(e.def.boss?['首领抵达棱门会直接战败']:[]),'护甲 '+Math.round(e.def.armor*100)+'%  法抗 '+Math.round(e.def.resist*100)+'%']
    }
   }
   b.sites.forEach((s,i)=>{
@@ -278,7 +278,7 @@ export class Encounter{
   const next=b.level.waves[b.wave],left=Math.ceil((b.next-b.tick)/25)
   const text=b.phase==='ready'?'召唤首波':!next?'最终波':b.canWave?'提前 +'+b.early:'出兵中'
   if(!this.playback){
-   const hint=next?['下一波',...next.groups.map(a=>lib.enemies.get(a.enemy).name+' × '+a.count),'回车键召唤']:['守住最后一波']
+   const hint=next?['下一波',...next.groups.map(a=>lib.enemies.get(a.enemy).name+' × '+a.count),...(next.groups.some(a=>lib.enemies.get(a.enemy).boss)?['首领抵门即败']:[]),'回车键召唤']:['守住最后一波']
    ui.button('wave',456,6,104,27,text,()=>this.cmd({op:'wave'}),!b.canWave,hint,'flag',b.phase==='ready')
    if(b.canWave&&b.wave>0)label(g,508,41,left+' 秒后到达',cream,'center')
   }else label(g,500,18,'战斗回放',sky,'center')
