@@ -1,29 +1,12 @@
 import {test,expect} from '@playwright/test'
-import {play,prepare,teams} from '../scripts/strategies'
-import {fresh,totalStars,cleared,type Profile} from '../src/core/save'
+import {threeStarRun} from '../scripts/strategies'
+import {fresh,totalStars,cleared} from '../src/core/save'
 import {lib} from '../src/data/library'
 import {player} from './player'
 import {enterSave} from './progress'
 
 // Play every battle with ordinary earnings and input. The browser restores the
 // penultimate tick and performs settlement itself. No result is put in the save.
-function reachGate(before:Profile,key:string,hard:boolean){
- for(const team of teams){
-  const profile=structuredClone(before)
-  profile.level=key
-  profile.hard=hard
-  profile.tech={}
-  profile.training[team.hero]=[0,0,0,0]
-  const config=prepare(profile,team)
-  const battle=play(config).battle
-  if(battle.stars!==3)continue
-  const record=battle.snapshot()
-  profile.pending={...record,end:record.end-1,result:'running'}
-  return {profile,record,stars:battle.stars}
- }
- throw Error('No three-star strategy for '+key+' '+hard)
-}
-
 test('在浏览器完成 22 关双难度的最后一步，核对星级、逐章解锁、战记与结局',async({page})=>{
  test.setTimeout(360000)
  const p=player(page)
@@ -38,7 +21,8 @@ test('在浏览器完成 22 关双难度的最后一步，核对星级、逐章�
  await p.click('chapter-next')
  expect((await p.read()).regions.find(r=>r.id==='journal')?.disabled).toBe(true)
  for(const l of lib.levels.all)for(const hard of [false,true]){
-   const {profile,record,stars}=reachGate(save,l.key,hard)
+   const {profile,record}=threeStarRun(save,l.key,hard)
+   profile.pending={...record,end:record.end-1,result:'running'}
    const desc=l.name+' '+(hard?'困难':'普通')
    await enterSave(page,profile)
    await p.click('continue')
@@ -48,7 +32,7 @@ test('在浏览器完成 22 关双难度的最后一步，核对星级、逐章�
    const r=await p.read()
    expect(r.phase,desc).toBe('win')
    expect(r.tick,desc).toBe(record.end)
-   expect(r.stars,desc).toBe(totalStars(save)+stars)
+   expect(r.stars,desc).toBe(totalStars(save)+3)
    expect(r.pending).toBeUndefined()
    save=await page.evaluate(()=>JSON.parse(localStorage.getItem('blockbound.slot.0')!))
    expect(save.last,desc).toEqual(record)

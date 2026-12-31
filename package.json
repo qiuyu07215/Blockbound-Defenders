@@ -13,6 +13,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "e2e": "playwright test",
+    "campaign:check": "tsx scripts/check-campaign.ts",
     "perf": "tsx scripts/perf.ts",
     "art:check": "tsx scripts/art-check.ts",
     "balance": "tsx scripts/balance.ts",

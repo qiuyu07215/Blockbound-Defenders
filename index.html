@@ -1,9 +1,186 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
-<title>方块守卫者 · Blockbound Defenders</title>
-<link rel="icon" href="data:," />
-</head>
-<body><main id="game" aria-label="方块守卫者"></main><script type="module" src="./src/main.ts"></script></body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>方块守卫者 · Blockbound Defenders</title>
+    <link rel="icon" href="./src/assets/icons/blockbound/16/verdant_shard.png?inline" />
+    <!-- This panel has to render even if the main script or game stylesheet fails. -->
+    <style>
+      #startup {
+        position: fixed;
+        z-index: 2;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #1f2027;
+        color: #fffcec;
+        text-align: center;
+        font:
+          24px/1.5 'Fusion Pixel 12px Proportional SC',
+          monospace;
+        overflow: auto;
+      }
+      #startup section {
+        width: min(480px, 88vw);
+        box-sizing: border-box;
+        margin: 16px auto;
+        padding: 24px 12px;
+        border: 4px solid;
+        border-color: #858996 #272733 #272733 #858996;
+        background: #3c3c48;
+        box-shadow:
+          0 0 0 4px #14141e,
+          0 0 0 10px #bbb,
+          0 0 0 14px #14141e;
+        text-shadow: 2px 2px #16151e;
+      }
+      #startup h1 {
+        font: inherit;
+        font-size: 24px;
+        color: #ffdf80;
+        margin: 0;
+      }
+      #startup img {
+        image-rendering: pixelated;
+        vertical-align: middle;
+        margin: 0 12px 4px 0;
+      }
+      #startup p {
+        margin: 16px 0 6px;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+      }
+      @media (max-width: 540px) {
+        #startup {
+          font-size: 18px;
+        }
+      }
+      #trail {
+        width: 192px;
+        height: 12px;
+        margin: 12px auto;
+        background: #171723;
+        padding: 4px;
+        box-sizing: content-box;
+      }
+      #trail::after {
+        content: '';
+        display: block;
+        width: 48px;
+        height: 12px;
+        background: #51ddab;
+        box-shadow:
+          inset 0 3px #afffd8,
+          inset 0 -3px #329e94;
+        animation: travel 1.4s steps(12) infinite alternate;
+      }
+      @keyframes travel {
+        to {
+          transform: translateX(144px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #trail::after {
+          animation: none;
+          width: 100%;
+        }
+      }
+      #startup [hidden] {
+        display: none;
+      }
+      #startup button,
+      #startup a {
+        display: inline-block;
+        font: inherit;
+        color: #fffcec;
+        background: #676778;
+        text-decoration: none;
+        margin: 10px 4px 0;
+        padding: 6px 18px;
+        border: 3px outset #bfc0ce;
+        text-shadow: 2px 2px #16151e;
+        cursor: pointer;
+      }
+      #startup :is(button, a):is(:hover, :focus-visible) {
+        background: #69769b;
+        color: #ffdf80;
+      }
+      #startup :is(button, a):active {
+        border-style: inset;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="startup">
+      <section>
+        <h1>
+          <img
+            src="./src/assets/icons/blockbound/16/verdant_shard.png"
+            width="48"
+            height="48"
+            alt=""
+          />方块守卫者
+        </h1>
+        <p role="status" id="loading">正在载入战场和像素图集…</p>
+        <div id="trail" aria-hidden="true"></div>
+        <div id="recovery" hidden><button type="button" id="retry">重新加载</button></div>
+        <noscript>请启用 JavaScript 后重新加载游戏。</noscript>
+      </section>
+    </div>
+    <main id="game" aria-label="方块守卫者"></main>
+    <script>
+      ;(() => {
+        const panel = document.getElementById('startup')
+        const status = document.getElementById('loading')
+        const recovery = document.getElementById('recovery')
+        const controller = new AbortController()
+        const signal = controller.signal
+        const slow = setTimeout(() => {
+          status.textContent = '载入较慢，可以继续等候。'
+          recovery.hidden = false
+        }, 8000)
+        document.getElementById('retry').onclick = () => location.reload()
+        if (location.hostname.endsWith('.github.io')) {
+          const link = document.createElement('a')
+          link.textContent = '下载离线版'
+          link.href = new URL('./Blockbound-Defenders.zip', location.href).href
+          link.download = 'Blockbound-Defenders.zip'
+          recovery.append(link)
+        }
+        function failed() {
+          clearTimeout(slow)
+          document.getElementById('trail').hidden = true
+          status.textContent =
+            location.protocol === 'file:'
+              ? '启动失败。请解压离线包，打开其中的 Blockbound-Defenders.html。'
+              : '载入失败，请检查网络后重试。'
+          recovery.hidden = false
+        }
+        window.addEventListener(
+          'error',
+          (e) => {
+            if (
+              e instanceof ErrorEvent ||
+              e.target instanceof HTMLScriptElement ||
+              e.target.rel === 'stylesheet'
+            )
+              failed()
+          },
+          { capture: true, signal },
+        )
+        window.addEventListener('unhandledrejection', failed, { signal })
+        window.addEventListener(
+          'blockbound:ready',
+          () => {
+            clearTimeout(slow)
+            controller.abort()
+            panel.remove()
+          },
+          { signal },
+        )
+      })()
+    </script>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
 </html>

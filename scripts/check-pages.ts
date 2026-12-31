@@ -23,7 +23,7 @@ function asset(raw:string,base=root){
 for(const page of ['index.html','art.html']){
  const html=readFileSync(resolve('dist',page),'utf8')
  assert.match(html,/<script\b[^>]*\bsrc=["'][^"']+\.js["']/,'JavaScript entry missing in '+page)
- for(const [,ref] of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/g))asset(ref)
+ for(const [,ref] of html.matchAll(/<(?:script|link|img|audio|source|a)\b[^>]*?\s(?:href|src)=["']([^"']+)["']/g))asset(ref)
 }
 asset('./watch.mp3')
 console.log('Verified both compiled pages and '+checked.size+' resources at '+root.pathname)

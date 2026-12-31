@@ -150,3 +150,19 @@ export function play(config:Config,skills:boolean|number=true,verify=true,only?:
   income:b.stats.byWave,record}
  return {battle:b,result}
 }
+
+/** Choose the first clean defense using only the profile's earned unlocks.
+ * The two resets are also available to the player through the menu. */
+export function threeStarRun(before:Profile,key:string,hard:boolean){
+ for(const team of teams){
+   const profile=structuredClone(before)
+   profile.level=key
+   profile.hard=hard
+   profile.tech={}
+   profile.training[team.hero]=[0,0,0,0]
+   const config=prepare(profile,team)
+   const battle=play(config).battle
+   if(battle.stars===3)return {profile,record:battle.snapshot(),team:team.name,coins:battle.coins,kills:battle.stats.defeated}
+ }
+ throw Error('No three-star strategy for '+key+' '+hard)
+}
