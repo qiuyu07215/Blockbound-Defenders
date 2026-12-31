@@ -19,6 +19,16 @@ test('视觉样板与游戏加载',async({page})=>{
  await page.getByRole('button',{name:tab}).click()
  await view.screenshot({path:'test-results/'+tab+'.png'})
  }
+ for(const tab of ['技能','攻击','方块','地标']){
+  await page.getByRole('button',{name:tab,exact:true}).click()
+  for(const scale of [1,4]){
+   await page.getByRole('button',{name:scale+'×'}).click()
+   await expect(view).toHaveAttribute('title',tab)
+   const size=await view.evaluate((e:HTMLCanvasElement)=>[e.width,e.clientWidth])
+   expect(size[1]).toBe(size[0]*scale)
+   await view.screenshot({path:'test-results/'+tab+'-'+scale+'.png'})
+  }
+ }
  await page.goto('/')
  await expect(page.locator('canvas')).toBeVisible()
  await page.waitForTimeout(500)

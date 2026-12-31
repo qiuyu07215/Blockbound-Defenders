@@ -32,3 +32,6 @@ P11 的扩展测试使用 test-isle。Vitest 检查同名、跨包、前置关�
 - `npm run build` 后运行 `npm run perf`。通过真实战役选取终关第 5548 步、38 个敌人的截面。单倍和双倍各测约 6 秒的浏览器动画帧间隔。两次热身后，在同一页循环重试十次，分别强制回收，再读 JS 堆、DOM 节点和监听器。报告位于 `tmp/perf-chrome.json`。用 `PW_CHANNEL=msedge` 可在装有 Edge 的机器上复测。
 
 P12 在本机 Chrome 159 的 1366×768、1920×1080 四组短测均约 60 帧/秒，帧间隔 P95 为 20.1 至 20.8 毫秒。十次重试前后，两个尺寸的 JS 堆分别从 7.46 和 7.65 MiB 变为 7.77 MiB，DOM 节点均为 214。短测范围不含显存、移动设备或长时间压力测试。
+## P13 · 画格和实机
+
+`npm run art:check -- --details` 逐格检查原画透明度、色数、动态姿态、异类重复以及边缘留空。绘制时在四周各多留 16 像素检测越界。753 个画格中可见色最多 43，最小边距 1，技能最小边距 3。浏览器从独立素材库的 JS 再绘制，十张图集逐像素对照通过。`npm run e2e -- art.spec maps.spec chiefs.spec campaign.spec` 保存原尺寸和放大细节、四章地图及战斗截图。查看[地标](docs/screenshots/landmarks.png)、[单位](docs/screenshots/units.png)、[四级塔楼](docs/screenshots/towers.png)、[英雄技能](docs/screenshots/skills.png)和[终末棱门](docs/screenshots/chief-regent.png)。

@@ -1,9 +1,11 @@
 import {distance,nearestOn,random,type Pair,type Point,xy} from '../core/math'
-import {box,diamond,grass,line,moss,rect,rock,shade,stamp,surface,timber,pal,type Ctx,type Palette} from './ink'
+import {box,diamond,grass,line,moss,rect,rock,shade,stamp,surface,timber,type Ctx,type Palette} from './ink'
 
 import type {Landscape,Level} from '../data/types'
 import {regions,water,floorDetail,stratum,smallRock,outcrop,firmament,keystone} from './strata'
 import {Route} from '../core/path'
+import {tree,leaf} from './fixtures'
+export {tree,leaf}
 export {sample} from '../data/meadow'
 export {water}
 export function away(a:Pair[],p:Point){
@@ -16,34 +18,6 @@ export function away(a:Pair[],p:Point){
 }
 export const roadDist=(s:Landscape,p:Point)=>Math.min(...s.routes.map(a=>away(a,p)))
 export const padDist=(s:Landscape,p:Point)=>Math.min(...s.pads.map(a=>distance(xy(...a),p)))
-export function leaf(g:Ctx,x:number,y:number,r:number,h:number,p:Palette,k:number){
- box(g,x,y,r,h,p,'leaf',k)
- for(let i=-r;i<r;i+=2){
-  const v=y+Math.floor((r-Math.abs(i))/2)
-  if((i+r+k)%7<3)rect(g,x+i,v-2,2,3,p[i<0?2:1])
-  if((i+r+k*3)%9<2)rect(g,x+i,v-h,2,1,p[i<0?5:3])
- }
-}
-const forest=pal('102b22 1b422a 265931 387d32 579633 80b23b aed645')
-export function tree(g:Ctx,x:number,y:number,k:number,p=k%2?forest:moss,scale=1){
- stamp(g,'tree'+k+p[2],x-40*scale,y-80*scale,80,96,u=>{
-  const ht=k%3===0?31:25
-  shade(u,40,80,22)
-  box(u,40,80,6,ht,timber,'log',k)
-  line(u,37,72,30,63,timber[1],4)
-  line(u,38,72,31,63,timber[3],2)
-  if(k%3===2){
-   leaf(u,40,62,22,12,p,k)
-   leaf(u,40,53,16,15,p,k+1)
-   leaf(u,40,39,10,13,p,k+3)
-  }else{
-   leaf(u,50,80-ht-4,15,13,p,k)
-   leaf(u,28,80-ht,14,15,p,k+1)
-   leaf(u,46,86-ht,16,14,p,k+2)
-   leaf(u,37,70-ht,17,16,p,k+3)
-  }
- },scale)
-}
 export function boulder(g:Ctx,x:number,y:number,p:Palette=rock,k=0){
  shade(g,x,y,11)
  box(g,x-2,y,8,8,p,'stone',k)

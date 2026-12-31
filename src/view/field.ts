@@ -1,3 +1,5 @@
+import {beam,burst,spellArt,fieldArt,missile} from '../assets/effects'
+import type {Mechanism,SpellType} from '../data/types'
 import {drawLand,landscape} from '../assets/land'
 import {banner,tower} from '../assets/towers'
 import {life,unit,unitHeight} from '../assets/units'
@@ -30,12 +32,21 @@ export function drawFx(g:Ctx,f:FX,tick:number){
  const {x,y,tx,ty,kind,life,size}=f
  const c=colors[kind]||'#fff6c4'
  const p=clamp((tick-f.born)/life,0,1)
+ if(kind.startsWith('hero-')){
+  spellArt(g,kind.slice(5) as SpellType,x,y,size,p)
+  return
+ }
+ if(['brew','rune','star','frost','lava','web','forge','barracks','echo','fungus'].includes(kind)){
+  burst(g,kind as Mechanism,x,kind==='web'||kind==='forge'||kind==='barracks'?y-10:y,size,p)
+  return
+ }
  if(f.text){
   if(kind==='phase')return // The boss bar already names the current phase.
   label(g,clamp(x,28,612),clamp(y-22-p*16,48,306),f.text,kind==='leak'?'#ff7a63':cream,'center')
   return
  }
- if(['beam','red','bolt','arrow','spark','curse','blink','claw','slash'].includes(kind)){
+ if(kind==='beam'){beam(g,x,y,tx,ty-12,p);return}
+ if(['red','bolt','arrow','spark','curse','blink','claw','slash'].includes(kind)){
   const a=kind==='claw'||kind==='slash'||kind==='bolt'?12:0
   line(g,x,y-a,tx,ty-12,'#1c1a2977',3)
   if(kind==='spark'||kind==='curse'){
@@ -44,8 +55,7 @@ export function drawFx(g:Ctx,f:FX,tick:number){
     line(g,x1,y1,x1+3,y1-3,c);line(g,x1+3,y1-3,x1+(tx-x)/5,y1+(ty-y-12)/5,c)
    }
   }else{
-    line(g,x,y-a,tx,ty-12,c,kind==='beam'?3:1)
-    if(kind==='beam')line(g,x,y-a,tx,ty-12,'#edffff')
+    line(g,x,y-a,tx,ty-12,c)
   }
   diamond(g,tx,ty-12,Math.round(4*(1-p))+1,c,3)
   return
@@ -72,19 +82,8 @@ export function drawFx(g:Ctx,f:FX,tick:number){
  g.globalAlpha=1
 }
 export function projectile(g:Ctx,p:Projectile,tick:number){
- const k=p.source.def.style,c=colors[k]
  const dy=p.fixed?Math.sin(clamp((tick-p.born)/15,0,1)*Math.PI)*17:0
- const v=p.y-dy-8
- if(k==='bow'||k==='bolt'){
-  const a=Math.atan2(p.ty-p.y,p.tx-p.x)
-  line(g,p.x-Math.cos(a)*9,v-Math.sin(a)*9,p.x,v,'#54332b',3)
-  line(g,p.x-Math.cos(a)*9,v-Math.sin(a)*9,p.x,v,c)
-  diamond(g,p.x,v,2,c,2)
- }else{
-  rect(g,p.x-2,v-2,5,5,'#252429')
-  diamond(g,p.x,v,p.fixed?6:4,c,p.fixed?6:4)
-  rect(g,p.x-1,v-2,2,3,'#fff7cd')
- }
+ missile(g,p.source.def.style,p.x,p.y-dy-8,Math.atan2(p.ty-p.y,p.tx-p.x),tick)
 }
 function enemy(g:Ctx,b:Battle,e:Enemy,showHp:boolean){
  const t=b.tick,p=e.def.look
@@ -185,6 +184,7 @@ export class FieldView{
  }
  for(const f of b.fields){
   range(g,f.x,f.y,f.radius,colors[f.kind]||sky)
+  fieldArt(g,f.kind,f.x,f.y,f.radius,t)
   if(f.kind==='array')tower(g,f.x,f.y,'red',1,t%3)
  }
  for(const e of b.enemies)if(e.warning>t){
@@ -201,7 +201,18 @@ export class FieldView{
  batch.sort((v,w)=>v.p.y-w.p.y)
  for(const a of batch)a.draw()
  for(const q of b.shots)projectile(g,q,t)
- for(const f of b.fx)if(particles||f.text||f.size>=18)drawFx(g,f,t)
+ // Floating income may coincide in a crowd or during several purchases on the same tick.
+ const labels:Point[]=[]
+ for(let i=b.fx.length-1;i>=0;i--){
+   const f=b.fx[i]
+   if(!particles&&!f.text&&f.size<18)continue
+   if(f.text&&f.kind!=='leak'){
+     if(labels.some(a=>Math.abs(a.x-f.x)<38&&Math.abs(a.y-f.y)<18))continue
+     if(labels.length>=6)continue
+     labels.push(f)
+   }
+   drawFx(g,f,t)
+ }
  }
  private arrows(g:Ctx,t:number){
   const {b}=this

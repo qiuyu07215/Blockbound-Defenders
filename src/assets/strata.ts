@@ -147,15 +147,59 @@ function moonArch(g:Ctx,x:number,y:number,k:number){
  shard(g,x+11,y-40,10,4,indigo)
 }
 export function outcrop(g:Ctx,x:number,y:number,type:number,k:number){
- stamp(g,'outcrop'+type+'-'+k,x-37,y-82,74,100,u=>{
-   const a=37,b=82
+ stamp(g,'outcrop'+type+'-'+k,x-37,y-82,74,100,u=>paintOutcrop(u,37,82,type,k))
+}
+export function paintOutcrop(u:Ctx,a:number,b:number,type:number,k:number){
    shade(u,a,b,22)
    if(type===1){
-    if(k%3===1){fungus(u,a+3,b-5,19,sea);fungus(u,a-12,b+2,10,indigo);fungus(u,a+11,b+4,9,sea)}
+    if(k===3){
+      spike(u,a-9,b-3,3,shale,sea)
+      spike(u,a+10,b+3,3,cavern,iron)
+      line(u,a-8,b-31,a+10,b-27,iron[0],3)
+      line(u,a-8,b-32,a+10,b-28,iron[4])
+      rect(u,a,b-30,2,7,iron[1])
+      box(u,a,b-12,6,11,sea,'plate')
+      box(u,a,b-21,7,3,iron,'plate')
+      rect(u,a-3,b-19,2,6,sea[6])
+      fungus(u,a-10,b+4,8,sea)
+    }else if(k===4){
+      box(u,a+7,b,12,20,cavern,'stone',3)
+      fungus(u,a+5,b-17,16,indigo)
+      fungus(u,a-11,b-2,12,sea)
+      for(let i=0;i<4;i++){
+        const x=a+3+i*4,h=[10,17,8,13][i]
+        rect(u,x,b-27,1,h,sea[3])
+        diamond(u,x,b-26+h,2,sea[5],3)
+      }
+    }else if(k===5){
+      for(const [dx,dy,h] of [[-9,-2,22],[8,-2,26],[1,3,12]]){
+        box(u,a+dx,b+dy,10,h,shale,'brick',3)
+        shard(u,a+dx,b+dy-h+3,h*.55,6,dx===1?indigo:sea,dx*.6)
+      }
+    }else if(k%3===1){fungus(u,a+3,b-5,19,sea);fungus(u,a-12,b+2,10,indigo);fungus(u,a+11,b+4,9,sea)}
     else if(k%3===0){spike(u,a-3,b,4+k%2,shale,sea);spike(u,a+9,b+3,2,cavern,iron)}
     else{box(u,a,b,17,10,cavern,'stone',k);shard(u,a,b-5,32,9,sea,3);shard(u,a-9,b,18,6,ice,-5);shard(u,a+11,b,14,5,sea,4)}
    }else if(type===2){
-    if(k%3===0||k===4)deadwood(u,a,b,k)
+    if(k===4){
+      box(u,a,b,8,18,basalt,'log',3)
+      for(let i=1;i<=3;i++)box(u,a-i*3,b-13-i*6,6,10,basalt,'log',5)
+      box(u,a-9,b-40,7,2,flame,'plate')
+      line(u,a-2,b-18,a+11,b-26,basalt[0],6)
+      line(u,a-3,b-20,a+11,b-28,slag[4],2)
+      box(u,a+11,b-24,5,13,basalt,'log')
+      box(u,a+12,b-36,12,7,plum,'leaf',2)
+      box(u,a+7,b-42,7,6,plum,'leaf',3)
+      shard(u,a+10,b,13,4,flame,5)
+    }else if(k===5){
+      for(const sign of [-1,1]){
+        box(u,a+13*sign,b,10,19,basalt,'brick',5)
+        box(u,a+13*sign,b-18,11,3,slag,'brick')
+        shard(u,a+13*sign,b-21,12,5,flame,sign*4)
+      }
+      box(u,a,b,12,7,slag,'stone')
+      box(u,a,b-6,10,2,flame,'plate')
+      for(const [dx,h] of [[-4,6],[1,17],[5,9]])shard(u,a+dx,b-8,h,3,flame,dx*.45)
+    }else if(k%3===0)deadwood(u,a,b,k)
     else if(k%3===1){spike(u,a,b,4,basalt,flame);spike(u,a-10,b+4,2,slag,bronze)}
     else{
      for(const [dx,dy,h] of [[-10,-4,31],[3,-2,47],[12,0,24],[0,6,15]]){
@@ -165,7 +209,34 @@ export function outcrop(g:Ctx,x:number,y:number,type:number,k:number){
      }
     }
    }else{
-    if(k%3===1)moonArch(u,a,b,k)
+    if(k===2){
+      box(u,a,b,15,5,island,'brick')
+      for(const [dx,h] of [[-12,16],[11,21]]){
+        box(u,a+dx,b-5,6,h,dusk,'brick')
+        box(u,a+dx,b-h-4,7,3,gold,'plate')
+      }
+      diamond(u,a,b-29,10,indigo[2],15)
+      diamond(u,a,b-30,8,indigo[4],13)
+      diamond(u,a,b-30,5,sea[5],8)
+      diamond(u,a-1,b-33,2,sea[6],4)
+    }else if(k===3){
+      box(u,a,b,6,28,dusk,'log')
+      for(const [dx,h,r] of [[-13,18,11],[12,22,12],[-4,32,16]]){
+        line(u,a,b-h+10,a+dx,b-h,dusk[1],5)
+        box(u,a+dx,b-h, r,8,jade,'leaf',5)
+        shard(u,a+dx,b-h-5,10,4,indigo,dx*.36)
+      }
+      rect(u,a-12,b-18,2,9,jade[3]);diamond(u,a-12,b-8,2,indigo[5],3)
+    }else if(k===4){
+      for(let i=0;i<5;i++){
+        const x=a-18+i*9,y=b-2-i*6
+        box(u,x,y,8,5+i%2*4,island,'brick')
+        box(u,x,y-3-i%2*4,8,3,moonstone,'plate')
+      }
+      shard(u,a+18,b-31,14,5,ice,-1)
+      box(u,a-6,b-28,4,5,dusk,'stone')
+      box(u,a+2,b-39,5,6,dusk,'stone')
+    }else if(k%3===1)moonArch(u,a,b,k)
     else{
      box(u,a,b,16,6,dusk,'stone',k)
      shard(u,a,b-2,46,10,k%2?ice:indigo,-3)
@@ -174,7 +245,6 @@ export function outcrop(g:Ctx,x:number,y:number,type:number,k:number){
      for(const j of [-1,1])box(u,a+19*j,b-23-j*8,4,5,island,'brick')
     }
    }
- })
 }
 
 export function smallRock(g:Ctx,x:number,y:number,type:number,k:number){

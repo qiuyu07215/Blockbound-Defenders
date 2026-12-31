@@ -4,6 +4,21 @@ export const white='#fffcec',cream='#ffdf80',mint='#7dff99',gray='#cbc8c3',ink='
 // Read Fusion Pixel at cell centres, bypassing platform font smoothing.
 const sheets:Ctx[]=[]
 const letters=new Map<string,{sheet:Ctx;sx:number;sy:number;w:number}>()
+// The bundled SC face lacks 鳐. Keep its baseline and 12 px advance on all platforms.
+const rayGlyph=[
+ '.#.......##.',
+ '.###..###...',
+ '#..#..#.#.#.',
+ '..#.......#.',
+ '#####.#.#...',
+ '#.#.#.#####.',
+ '#####.#.#...',
+ '#.#.#######.',
+ '#####...#...',
+ '......#.#.#.',
+ '..###.#####.',
+ '##........#.'
+]
 let glyphPen:Ctx
 function glyph(char:string,col:string){
  const key=col+char
@@ -16,8 +31,13 @@ function glyph(char:string,col:string){
   glyphPen.font='48px "Fusion Pixel 12px Proportional SC", monospace'
  }
  const p=glyphPen
- p.clearRect(0,0,64,64);p.fillStyle=col;p.fillText(char,4,44)
- const w=Math.round(p.measureText(char).width/4)
+ p.clearRect(0,0,64,64);p.fillStyle=col
+ if(char==='鳐'){
+   for(const [y,row] of rayGlyph.entries())for(let x=0;x<row.length;x++){
+     if(row[x]==='#')p.fillRect(4+x*4,4+y*4,4,4)
+   }
+ }else p.fillText(char,4,44)
+ const w=char==='鳐'?12:Math.round(p.measureText(char).width/4)
  const idx=letters.size
  const sheet=sheets[idx>>10]??(sheets[idx>>10]=surface(512,512))
  const sx=(idx%32)*16,sy=((idx>>5)%32)*16

@@ -28,7 +28,7 @@ export function cast(b:Battle,index:number,point:Point){
   b.hero.to={...p};Object.assign(b.hero,p)
  }
  b.heroesCd[index]=b.tick+cd
- b.effect(effect,p,p,16,radius)
+ b.effect('hero-'+effect,p,p,16,radius)
  if(effect==='oath'||effect==='repair'||effect==='citadel'){
   for(const a of b.allies)if(a.hp>0&&distance(p,a)<=radius){
     if(effect==='citadel')a.shield=b.tick+200
@@ -137,7 +137,9 @@ export function updateAllies(b:Battle){
    t.last=b.tick
    impact(b,t,target,target,towerPower(b,t),t.def.kind,++t.shots)
   }else hit(b,target,a.power,b.heroDef.kind,'hero')
-  b.effect(a.cap?'slash':a.key==='mage'?'beam':a.key==='smith'?'red':'arrow',{x:a.x,y:a.y-15},target,6,10)
+  if(t){
+    if(!t.stats.splash)b.effect(t.def.style,target,{x:target.x,y:target.y-10},8,t.def.style==='web'?10:15)
+  }else b.effect(a.cap?'slash':a.key==='mage'?'beam':a.key==='smith'?'red':'arrow',{x:a.x,y:a.y-15},target,6,10)
  }
 }
 function boss(b:Battle,e:Enemy){

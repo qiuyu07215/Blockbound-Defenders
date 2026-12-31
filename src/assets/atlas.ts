@@ -1,14 +1,43 @@
-import {surface,type Ctx} from './ink'
+import {surface,spriteSurface,box,moss,rock,soil,timber,type Ctx} from './ink'
+import {attackFrame,spellArt} from './effects'
+import {paintOutcrop} from './strata'
+import {fixture,paintTree} from './fixtures'
+import {paintLandmark} from './landmarks'
+import type {SpellType,Mechanism,SiteKind} from '../data/types'
 import {drawBody} from './units'
 import {drawTower} from './towers'
 
-// Draw outside the cell as well, so an accidentally cropped detail is detectable.
-export function render(keys:string[], size:number, towers:boolean){
- const count=towers?12:6
+const faces={leaf:moss,dirt:soil,stone:rock,plank:timber,log:timber}
+const poses:Record<string,number>={units:6,champions:6,towers:12,mill:12,landmarks:8,terrain:1,sites:2,skills:4,attacks:4,blocks:1}
+function paint(g:Ctx,group:string,key:string,k:number){
+ switch(group){
+ case 'towers':return drawTower(g,key,1+Math.floor(k/3),k%3)
+ case 'units':case 'champions':return drawBody(g,key,k)
+ case 'mill':case 'landmarks':return paintLandmark(g,key,56,87,k)
+ case 'terrain':{
+   const [chapter,index]=key.split('-').map(Number)
+   if(chapter===0){
+    g.save();g.translate(8,0);paintTree(g,index);g.restore()
+   }else paintOutcrop(g,48,80,chapter,index)
+   return
+ }
+ case 'sites':return fixture(g,32,50,key as SiteKind,k!==0,3*k)
+ case 'skills':return spellArt(g,key as SpellType,56,66,31,[.08,.32,.6,.81][k])
+ case 'attacks':return attackFrame(g,key as Mechanism,48,53,k)
+ case 'blocks':{
+   const id=key as keyof typeof faces
+   return box(g,24,32,16,16,faces[id],id)
+ }
+ default:throw Error(group)
+ }
+}
+// Render without terrain shadows. Draw outside the cell as well, so a cropped detail is detectable.
+export function render(keys:string[], size:number, group:string){
+ const count=poses[group],towers=group==='towers'
  const sheet=surface(size*count,size*keys.length)
  const pad=16
  const w=size+2*pad
- const cell=surface(w,w)
+ const cell=spriteSurface(w,w)
  const problems:string[]=[]
  const stats:{key:string;poses:number;colors:number;margin:number}[]=[]
  const stamps=new Map<string,string>()
@@ -20,8 +49,7 @@ export function render(keys:string[], size:number, towers:boolean){
    frames.clear()
    for(let k=0;k<count;k++){
      cell.clearRect(-pad,-pad,w,w)
-     if(towers)drawTower(cell,key,1+Math.floor(k/3),k%3)
-     else drawBody(cell,key,k)
+     paint(cell,group,key,k)
      const p=cell.getImageData(0,0,w,w).data
      const shades=new Set<number>()
      for(let j=0;j<p.length;j+=4){
@@ -43,13 +71,13 @@ export function render(keys:string[], size:number, towers:boolean){
      if(stamps.has(img)&&stamps.get(img)!==id)problems.push(id+' duplicates '+stamps.get(img))
      stamps.set(img,id)
      frames.add(img)
-     if(shades.size<4||shades.size>48)problems.push(key+' '+k+' colors '+shades.size)
+     if(shades.size<(group==='skills'||group==='attacks'?2:4)||shades.size>48)problems.push(key+' '+k+' colors '+shades.size)
      colors=Math.max(colors,shades.size)
      copy(sheet,cell,pad,size,k,i)
    }
    stats.push({key,poses:frames.size,colors,margin})
    if(margin<1)problems.push(key+' margins '+edge.join('/'))
-   if(frames.size<(towers?4:3))problems.push(key+' static poses')
+   if(frames.size<(towers?4:group==='landmarks'?2:Math.min(count,3)))problems.push(key+' static poses')
  }
  return {png:sheet.canvas.toDataURL().split(',')[1],stats,problems}
 }

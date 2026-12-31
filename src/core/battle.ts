@@ -75,7 +75,11 @@ export class Battle{
  get refundRate(){return this.phase==='ready'?1:.68+this.tech('salvage')*.06}
  snapshot():Replay{return structuredClone({config:this.config,events:this.events,end:this.tick,result:this.phase,version:2})}
  effect(kind:string,a:Point,b:Point=a,life=9,size=8,text?:string){
-  if(this.visuals)this.fx.push({x:a.x,y:a.y,kind,tx:b.x,ty:b.y,born:this.tick,life,size,text})
+  if(!this.visuals)return
+  if(kind==='sell'||kind==='build'){
+    this.fx=this.fx.filter(f=>(f.kind!=='build'&&f.kind!=='sell')||f.x!==a.x||f.y!==a.y)
+  }
+  this.fx.push({x:a.x,y:a.y,kind,tx:b.x,ty:b.y,born:this.tick,life,size,text})
  }
  private spend(amount:number,key:string){
   if(amount>this.coins||!Number.isFinite(amount)||amount<0)return false

@@ -1,6 +1,7 @@
 import '@fontsource/fusion-pixel-12px-proportional-sc'
 import './style.css'
 import {surface} from './assets/ink'
+import {heroSheet,attackSheet,groundSheet,marksSheet} from './view/sheets'
 import {artSample} from './view/sample'
 
 import {rect,type Ctx} from './assets/ink'
@@ -82,7 +83,7 @@ function materials(){
  })
  return p
 }
-const views:Record<string,()=>Ctx>={'样板':()=>{const p=surface();artSample()(p,6);return p},'物品':iconSheet,'素材库':materials,'塔楼':towerSheet,'单位':unitSheet,'首领':()=>unitSheet(true),'控件':controlSheet}
+const views:Record<string,()=>Ctx>={'样板':()=>{const p=surface();artSample()(p,6);return p},'物品':iconSheet,'素材库':materials,'塔楼':towerSheet,'单位':unitSheet,'首领':()=>unitSheet(true),'技能':heroSheet,'攻击':attackSheet,'方块':groundSheet,'地标':marksSheet,'控件':controlSheet}
 function mapSheet(ch:number){
  const list=lib.levels.all.filter(l=>l.chapter===ch)
  const p=surface(1280,Math.ceil(list.length/2)*384)

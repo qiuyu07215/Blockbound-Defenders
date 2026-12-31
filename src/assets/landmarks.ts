@@ -3,7 +3,28 @@ import {banner,wheel} from './towers'
 import {skyMarks} from './skyborn'
 import {redMarks} from './furnaces'
 import {deepMarks} from './relics'
-import {windmill} from './scenery'
+function windmill(g:Ctx,x:number,y:number,frame:number){
+ const a=(Math.floor(frame/4)%12)*Math.PI/24
+ shade(g,x,y,23)
+ box(g,x,y,17,12,rock,'brick')
+ box(g,x,y-12,15,23,timber,'plank')
+ for(let n=0;n<6;n++)box(g,x,y-35-n*3,19-2*n,3,scarlet,'plate')
+ box(g,x,y-53,5,3,timber,'log')
+ for(const i of [-1,1]){
+  box(g,x+14*i,y-7,3,26,timber,'log')
+  rect(g,x+i*9-2,y-18,5,6,timber[0])
+  rect(g,x+i*9-1,y-17,3,4,gold[4])
+ }
+ rect(g,x-3,y-5,7,10,timber[0]);rect(g,x-2,y-4,5,9,timber[3])
+ for(let i=0;i<4;i++){
+  const q=a+i*Math.PI/2,c=Math.cos(q),s=Math.sin(q),v=y-26
+  line(g,x,v,x+24*c,v+24*s,timber[0],3)
+  line(g,x,v,x+24*c,v+24*s,timber[5])
+  for(let k=7;k<=23;k++)line(g,x+k*c,v+k*s,x+k*c-s*5,v+k*s+c*5,k%5?rock[6]:timber[4],2)
+ }
+ box(g,x,y-24,4,4,bronze,'plate')
+}
+
 
 function shingle(g:Ctx,x:number,y:number,r:number,p:Palette){
  for(let j=0;j<6;j++){
@@ -34,7 +55,7 @@ function lodge(g:Ctx,x:number,y:number,k:number){
  box(g,x+10,y-51,5,2,iron,'plate')
  for(let j=0;j<3;j++){
     const h=(k+j*3)%8
-    diamond(g,x+10+h,y-54-h*2,1+Math.floor(h/2),h>5?'#e2e6ced0':'#b8c3ad',2)
+    diamond(g,x+10+h,y-54-h*2,1+Math.floor(h/2),h>5?'#e2e6ce':'#b8c3ad',2)
  }
  for(let j=0;j<3;j++)box(g,x+21+j*4,y+6,5,6,timber,'log',j)
  box(g,x+26,y+1,5,6,timber,'log')
@@ -113,10 +134,11 @@ function ramparts(g:Ctx,x:number,y:number,k:number){
  diamond(g,x,y-27,4,scarlet[4],6)
 }
 const landmarks:Record<string,(g:Ctx,x:number,y:number,k:number)=>void>={pine:lodge,village:bazaar,pit:minehead,ravine:rigging,bastion:ramparts,...deepMarks,...redMarks,...skyMarks}
+export function paintLandmark(g:Ctx,key:string,x:number,y:number,k:number){
+ if(key==='mill')return windmill(g,x,y,k*4)
+ landmarks[key]?.(g,x,y,k)
+}
 export function landmark(g:Ctx,key:string,x:number,y:number,t:number){
- if(key==='mill')return windmill(g,x,y,t)
- const draw=landmarks[key]
- if(!draw)return
- const k=Math.floor(t/8)%8
- stamp(g,'landmark-'+key+k,x-48,y-80,96,100,u=>draw(u,48,80,k))
+ const k=key==='mill'?Math.floor(t/4)%12:Math.floor(t/8)%8
+ stamp(g,'landmark-'+key+'-'+k,x-56,y-87,112,112,u=>paintLandmark(u,key,56,87,k))
 }

@@ -89,12 +89,20 @@ export const ice=pal('202d53 2b5388 3981b0 51afd9 89dced beffff f3ffff')
 export type Grain='plank'|'stone'|'log'|'leaf'|'dirt'|'plate'|'plain'|'brick'|'turf'
 
 // Sculpt the faces in local texture space. A two-pixel run climbs a pixel per step.
-const texture={
+const upper={
  stone:['1221122111212211','2233322112333222','3321212233222221','1222222222221122','1122333211212221','2222221122212222','1221122223322211','2222212221122332'],
  leaf:['1233321212223212','2331322333223323','3122112331222221','2122332212123322','2211322122233312','3222213321123221','2333212323211222','1231122123332133'],
  dirt:['1122222123321122','2221332122322132','3231222211112222','2222133321122211','1322212222233122','3321122112322221','2221331222221122','2212221221132221'],
  log:['2312221231122132','2212321331212232','2211321321212222','2321211221212321','2321212221112321','1321212231122311','1212213231122322','2212213231222322'],
  plank:['3332322222233322','2222221122222222','2122333222211222','1111111111111111','3322223332223233','2221122222112222','2222222112233322','1111111111111111']
+}
+// Lower halves break the repeat on tall walls, logs and broad top faces.
+export const texture={
+ stone:[...upper.stone,'2232221122223321','1222222233212222','1123322211122233','3222212212233222','2232113222222112','2122221221112223','1123332222222222','2222212223322211'],
+ leaf:[...upper.leaf,'2332223221123222','3223212232112321','1222333212223122','2123111123312223','2233122321123312','3221223322312212','2322112232122233','1223322112223312'],
+ dirt:[...upper.dirt,'3221122332223322','2211122212321222','2232322221112223','1122223322222331','1223311122222221','2222112223312222','3322223221222111','2221122222223322'],
+ log:[...upper.log,'1222221332122322','1213222231112321','2212321231222322','2312222232222321','1321221322212311','1312211231122321','2211212231122321','2311221231212221'],
+ plank:[...upper.plank,'2323333223333322','2122222112222222','2222333222221221','1111111111111111','2233222333322323','2222122222222112','2212222211332222','1111111111111111']
 }
 export function box(g:Ctx,x:number,y:number,r:number,h:number,p:Palette,kind:Grain='plain',variant=0){
  const d=Math.round(r/2),top=y-h
@@ -118,7 +126,7 @@ export function box(g:Ctx,x:number,y:number,r:number,h:number,p:Palette,kind:Gra
       if(i===0)shade=base+1
     }else{
      const tex=texture[kind==='turf'?'dirt':kind]
-     shade+=Number(tex[(v+(kind==='plank'?0:variant))%8][u%16])-2
+     shade+=Number(tex[(v+(kind==='plank'?0:variant))%16][u%16])-2
     }
     if(i===0&&s===-1&&kind!=='log')shade++
     if(shade!==base)rect(g,px,py+v,1,1,p[shade])
@@ -129,7 +137,7 @@ export function box(g:Ctx,x:number,y:number,r:number,h:number,p:Palette,kind:Gra
  if(kind==='leaf'||kind==='dirt'||kind==='stone'||kind==='turf'||kind==='plank'){
   const tex=texture[kind==='turf'?'leaf':kind]
   for(let i=0;i<r;i++)for(let j=0;j<r;j++){
-   const v=Number(tex[(i+variant)%8][(j+3*variant)%16])
+   const v=Number(tex[(i+variant)%16][(j+3*variant)%16])
    if(v!==2)rect(g,x+i-j-1,top-d+1+Math.floor((i+j)/2),2,1,p[2+v])
   }
  }else if(kind==='log'){
@@ -140,7 +148,14 @@ export function box(g:Ctx,x:number,y:number,r:number,h:number,p:Palette,kind:Gra
   line(g,x,top+d-1,x+r-1,top,p[4])
  }
 }
+const unshaded=new WeakSet<Ctx>()
+export function spriteSurface(w:number,h:number){
+ const g=surface(w,h)
+ unshaded.add(g)
+ return g
+}
 export function shade(g:Ctx,x:number,y:number,r:number){
+ if(unshaded.has(g))return
  oval(g,x+2,y+1,r,Math.round(r*.38),'#17222c48')
  oval(g,x,y,r*.7,Math.round(r*.29),'#14152b4d')
 }
