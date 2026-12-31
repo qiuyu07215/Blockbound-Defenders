@@ -1,10 +1,12 @@
 # 方块守卫者 · Blockbound Defenders
 
-原创浏览器单人塔防。采用 2.5D 方块地貌、战前五塔编队和固定路线战斗。项目进度见 [PROGRESS.md](PROGRESS.md)，玩法见 [GAME_DESIGN.md](GAME_DESIGN.md)。
+四章 22 关的单人策略塔防。从 16 种塔里选 5 种，配一名英雄和一件附魔。建造防线、开采矿脉、改道敌人，在普通和困难难度中分别争取三星。项目进度见 [PROGRESS.md](PROGRESS.md)，玩法见 [GAME_DESIGN.md](GAME_DESIGN.md)。
 
-[在线游玩](https://qiuyu07215.github.io/Blockbound-Defenders/) · [美术图册](https://qiuyu07215.github.io/Blockbound-Defenders/art.html)
+[在线游玩](https://qiuyu07215.github.io/Blockbound-Defenders/) · [下载离线版 ZIP](https://qiuyu07215.github.io/Blockbound-Defenders/Blockbound-Defenders.zip) · [美术图册](https://qiuyu07215.github.io/Blockbound-Defenders/art.html)
 
 ![浅溪草甸](docs/screenshots/defense.png)
+
+解压后双击 `Blockbound-Defenders.html` 即可断网游玩，无需安装工具。网页版、离线文件和开发服务器各自保存进度。换设备、换浏览器或移动文件前，先在“设置 → 存档与回放”导出 JSON，在新位置确认导入。
 
 ## 本地运行
 
@@ -35,4 +37,4 @@ npm.cmd run preview
 静态部署时发布 dist 的全部内容。美术与许可见 [ASSET_MANIFEST.md](ASSET_MANIFEST.md)，测试证据见 [TESTING.md](TESTING.md)，开发中的限制见 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)。
 ## GitHub Pages
 
-GitHub Pages 的构建源选 GitHub Actions。推送到 main 后，.github/workflows/pages.yml 先执行测试和 Vite 构建，再运行 `npm run pages:check` 核对两个入口及相对资源路径。通过后只上传 dist 的内容。可以在 Actions 里手动重跑。直接发布源码目录会导致浏览器无法执行 TypeScript 入口。
+GitHub Pages 的构建源选 GitHub Actions。推送到 main 后，.github/workflows/pages.yml 先执行测试和 Vite 构建，再运行 `npm run pages:check` 核对两个入口及相对资源路径。工作流另用 `npm run package` 将游戏、字体、配乐和许可打入单个 HTML，压缩为下载包。通过后只上传 dist 的内容。可以在 Actions 里手动重跑。直接发布源码目录会导致浏览器无法执行 TypeScript 入口。

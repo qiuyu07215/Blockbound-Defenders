@@ -39,6 +39,7 @@ function death(b:Battle,e:Enemy,src:string){
   b.effect('revive',e,e,16,14);return
  }
  b.stats.output(src).kills++;b.stats.defeated++
+ b.stats.front(e,b.tick).kills++
  const loot=e.child?0:e.def.loot+(b.charm==='gold'?1:0)+(e.marked>b.tick?e.bounty:0)
  b.grant(loot,'loot')
  b.effect('fall',e,e,12,12,loot?'+'+loot:undefined)

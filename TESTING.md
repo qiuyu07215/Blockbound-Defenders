@@ -35,3 +35,8 @@ P12 在本机 Chrome 159 的 1366×768、1920×1080 四组短测均约 60 帧/�
 ## P13 · 画格和实机
 
 `npm run art:check -- --details` 逐格检查原画透明度、色数、动态姿态、异类重复以及边缘留空。绘制时在四周各多留 16 像素检测越界。753 个画格中可见色最多 43，最小边距 1，技能最小边距 3。浏览器从独立素材库的 JS 再绘制，十张图集逐像素对照通过。`npm run e2e -- art.spec maps.spec chiefs.spec campaign.spec` 保存原尺寸和放大细节、四章地图及战斗截图。查看[地标](docs/screenshots/landmarks.png)、[单位](docs/screenshots/units.png)、[四级塔楼](docs/screenshots/towers.png)、[英雄技能](docs/screenshots/skills.png)和[终末棱门](docs/screenshots/chief-regent.png)。
+## 战报与离线文件
+
+`tests/report.test.ts` 检查出兵时刻、分裂与重组、回收款、实际门心损失和相同逻辑步的多条命令。`e2e/report.spec.ts` 从真实战役进度进入最终关回放，覆盖胜败、收支与路线跳转、进度条、左右键、Home 与 End，另一场续战、原回放和星级保持不变。第一轮截图发现路线越过缩略图边框，快速点击进度条可能读到上一帧位置。限制绘制区域，改为在松开时读取指针，复看终章回放 5 分 43 秒的中点 2 分 51 秒。[贡献](docs/screenshots/contribution-win.png) · [收支](docs/screenshots/income-win.png) · [突破](docs/screenshots/lanes-loss.png) · [时间轴](docs/screenshots/timeline-win.png)。
+
+`npm run package` 生成 `release/Blockbound-Defenders.html`。`npm run package:check` 在断网的浏览器上下文中直接打开本机文件，检查三份许可、字体加载、配乐、建塔、击杀和刷新续战。初测 Chrome 159 与 Edge 159 均恢复至第 298 步，1 次击败，79 晶石，零外部请求、零控制台错误。用 `PW_CHANNEL=msedge` 选择本机 Edge，亦可传入另一个已解压的 HTML 路径。

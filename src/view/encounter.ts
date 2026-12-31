@@ -11,13 +11,15 @@ import {isGuard,skillPrice} from '../data/towers'
 import {unit} from '../assets/units'
 import {icon} from '../assets/icons'
 import {diamond,line,rect,type Ctx} from '../assets/ink'
+import {BattleReport,duration} from './report'
+import {TICKS} from '../data/types'
 import {FieldView,range} from './field'
 import {cream,gray,label,mint,panel,resources,ring,sky,white} from './ui'
 import type {Controls} from './controls'
 
 export interface Hooks{
  retry:()=>void;leave:()=>void;won:(battle:Battle)=>string
- replay:(record:Replay)=>void;next?:()=>void;settings?:()=>void
+ replay:(record:Replay,tick?:number)=>void;next?:()=>void;settings?:()=>void
 }
 export function portrait(g:Ctx,key:string,x:number,y:number,size=30){
  g.save()
@@ -33,6 +35,7 @@ export class Encounter{
  readonly view:FieldView
  readonly clock=new FixedClock()
  readonly playback?:Playback
+ private report?:BattleReport
  selected=-1
  site=-1
  mode:''|'move'|'rally'|'cast'=''
@@ -41,15 +44,28 @@ export class Encounter{
  planning=false
  rewarded=false
  message=''
- constructor(readonly ui:Controls,config:Config,readonly hooks:Hooks,replay?:Replay,continued?:Battle){
-   if(replay)this.playback=new Playback(replay)
+ constructor(readonly ui:Controls,config:Config,readonly hooks:Hooks,replay?:Replay,continued?:Battle,start=0){
+   if(replay){
+    this.playback=new Playback(replay)
+    this.playback.advanceTo(start)
+   }
    this.b=this.playback?.battle??continued??new Battle(config)
    this.view=new FieldView(this.b)
  }
- get screen(){return this.b.ended?'result':this.paused?'pause':this.playback?'replay':'battle'}
+ get screen(){return this.report?'report':this.b.ended?'result':this.paused?'pause':this.playback?'replay':'battle'}
  cancel(){this.selected=this.site=this.skill=-1;this.mode=''}
  pause(){if(this.b.ended)return;this.paused=!this.paused;this.ui.forget()}
  key(key:string){
+  if(this.report){
+   if(key==='Escape')this.ui.fire('report-close')
+   return
+  }
+  if(this.playback&&!this.paused&&!this.b.ended&&['ArrowLeft','ArrowRight','Home','End'].includes(key)){
+    const r=this.playback.record
+    const tick=key==='Home'?0:key==='End'?r.end:this.b.tick+(key==='ArrowRight'?10:-10)*TICKS
+    this.hooks.replay(r,clamp(tick,0,r.end))
+    return
+  }
   if(key==='Escape'){
    if(this.mode||this.selected>=0||this.site>=0)this.cancel()
    else this.pause()
@@ -84,6 +100,7 @@ export class Encounter{
   if(ok||!this.mode)this.cancel()
  }
  right(x:number,y:number){
+   if(this.report){this.ui.fire('report-close');return}
    if(this.mode||this.selected>=0||this.site>=0)this.cancel()
    else if(!this.paused&&!this.playback)this.cmd({op:'move',x,y})
  }
@@ -115,7 +132,8 @@ export class Encounter{
   if(this.paused||b.ended){
    rect(g,0,0,640,360,'#0e0e1bc4')
    ui.regions=[]
-   if(b.ended)this.results()
+   if(this.report)this.report.paint(ui)
+   else if(b.ended)this.results()
    else this.pauseMenu()
   }
  }
@@ -307,6 +325,17 @@ export class Encounter{
    if(left){const h=Math.ceil(left*25/stats.cd);rect(g,x-12,348-h,25,h,'#12152caa');label(g,x,336,String(Math.ceil(left/25)),white,'center')}
    else label(g,x+12,345,String(i+1),i===3?cream:white,'right')
   })
+  if(this.playback&&!b.ended){
+    const r=this.playback.record
+    const to=()=>Math.round(clamp((ui.x-437)/187,0,1)*r.end)
+    const state=ui.register('timeline',428,320,205,35,()=>this.hooks.replay(r,to()))
+    panel(g,428,320,205,35,state.held&&state.hot?'pressed':state.hot?'active':'dark')
+    const text=state.hot?'跳到 '+duration(to())+'    左右键 10 秒':duration(b.tick)+'  /  '+duration(r.end)
+    label(g,530,332,text,state.hot?cream:white,'center')
+    rect(g,437,343,187,5,'#161625')
+    rect(g,437,343,Math.round(b.tick/Math.max(1,r.end)*187),5,mint)
+    if(state.hot)rect(g,clamp(ui.x,437,624),341,2,9,cream)
+  }
   if(!this.playback){
    ui.button('plan',515,328,119,26,this.planning?'继续行军':'战术暂停',()=>{this.planning=!this.planning},false,['战术暂停','时间停止，可调整防线'],this.planning?'play':'pause',this.planning)
    if(!b.wave&&this.selected===-1&&!this.mode&&this.site<0){
@@ -336,9 +365,13 @@ export class Encounter{
   label(g,320,148,b.level.name+'  ·  '+(b.config.hard?'困难':'普通'),sky,'center')
   label(g,320,170,'击败 '+b.stats.defeated+'    突破 '+b.stats.leaks+'    剩余生命 '+b.hp,white,'center')
   label(g,320,192,this.message,win?mint:gray,'center')
-  ui.button('replay',176,212,141,32,'回放',()=>this.hooks.replay(b.snapshot()),false,undefined,'play')
-  ui.button('restart',323,212,141,32,'重新挑战',this.hooks.retry)
-  ui.button('leave',176,254,this.hooks.next&&win?141:288,32,'返回战役',this.hooks.leave)
-  if(this.hooks.next&&win)ui.button('next-level',323,254,141,32,'下一关',this.hooks.next,false,undefined,'flag')
+  ui.button('report',164,212,102,32,'战报',()=>{
+    this.report=new BattleReport(b,this.view.scene.base,tick=>this.hooks.replay(b.snapshot(),tick),()=>{this.report=undefined;ui.forget()})
+    ui.forget()
+  },false,['查看战报','按输出、收支和路线复盘'],'blockbound:field_guide')
+  ui.button('replay',269,212,102,32,'回放',()=>this.hooks.replay(b.snapshot()),false,undefined,'play')
+  ui.button('restart',374,212,102,32,'重新挑战',this.hooks.retry)
+  ui.button('leave',164,254,this.hooks.next&&win?154:312,32,'返回战役',this.hooks.leave)
+  if(this.hooks.next&&win)ui.button('next-level',322,254,154,32,'下一关',this.hooks.next,false,undefined,'flag')
  }
 }

@@ -1,4 +1,3 @@
-import '@fontsource/fusion-pixel-12px-proportional-sc'
 import './style.css'
 import Phaser from 'phaser'
 import {Game} from './view/game'

@@ -17,7 +17,8 @@ for(const [width,height] of [[1366,768],[1920,1080]]){
   }
   await snap('home')
   await p.click('help');await p.click('topic-3');await snap('help')
-  for(const i of [0,1,2,4,5])await p.click('topic-'+i)
+  for(const i of [0,1,2,4,5,6])await p.click('topic-'+i)
+  await snap('help-report')
   await p.click('back')
   await p.click('heroes');await p.click('choose-scout')
   await p.click('train-0');await snap('heroes')

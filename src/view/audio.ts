@@ -1,5 +1,8 @@
 import type {Options} from '../core/save'
 
+declare const __BUNDLED_TRACK__:string
+const musicSource=typeof __BUNDLED_TRACK__==='string'?__BUNDLED_TRACK__:'./watch.mp3'
+
 // Unlock on the first real interaction. Voice count is bounded by short envelopes.
 const cues:Record<string,[number,number,number,OscillatorType]>={
  click:[660,390,.044,'triangle'],build:[165,65,.12,'square'],cast:[380,1010,.2,'sine'],
@@ -23,7 +26,7 @@ export class Mixer{
    if(!c)return
    if(!this.loaded&&v.music>0){
     this.loaded=true
-    void fetch('./watch.mp3').then(r=>r.arrayBuffer()).then(bytes=>c.decodeAudioData(bytes)).then(buffer=>{
+    void fetch(musicSource).then(r=>r.arrayBuffer()).then(bytes=>c.decodeAudioData(bytes)).then(buffer=>{
       const track=c.createBufferSource()
       track.buffer=buffer
       track.loop=true

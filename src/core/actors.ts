@@ -246,6 +246,10 @@ export function updateEnemies(b:Battle){
   Object.assign(e,path.at(e.s))
   if(e.remaining<=0){
    const loss=e.def.boss?Math.max(0,b.hp):e.def.loss
+   const front=b.stats.front(e,tick)
+   front.leaks++
+   front.lost+=Math.min(loss,Math.max(0,b.hp))
+   front.breach??=tick
    b.hp-=loss;b.stats.leaks++
    b.effect('leak',e,e,20,14,'-'+loss)
    e.hp=0

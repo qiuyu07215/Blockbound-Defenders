@@ -46,9 +46,18 @@ export interface FX extends Point{kind:string;tx:number;ty:number;born:number;li
 export interface Field extends Point{kind:SpellType;radius:number;power:number;until:number;next:number}
 export interface Output{cost:number;refund:number;blocked:number;hits:number;damage:number;effective:number;overkill:number;kills:number}
 export interface Income{loot:number;wave:number;early:number;terrain:number;spent:number;refund:number}
+export interface Front{
+ key:string;path:number;first:number;arrivals:number;kills:number;leaks:number;lost:number;breach?:number
+}
 export class Report{
  bySource:Record<string,Output>={}
  byWave:Income[]=[]
+ waveStarts=[0]
+ fronts:Record<string,Front>={}
+ front(e:Enemy,tick:number):Front{
+   const key=e.def.key,path=e.path
+   return this.fronts[key+'/'+path]??={key,path,first:tick,arrivals:0,kills:0,leaks:0,lost:0}
+ }
  enemyTicks=0
  controlled=0
  leaks=0

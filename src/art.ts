@@ -1,4 +1,3 @@
-import '@fontsource/fusion-pixel-12px-proportional-sc'
 import './style.css'
 import {surface} from './assets/ink'
 import {heroSheet,attackSheet,groundSheet,marksSheet} from './view/sheets'

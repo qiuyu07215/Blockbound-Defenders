@@ -103,10 +103,7 @@ const dict=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'?v as Recor
 export function restore(record:Replay,visuals=false){
  if(![1,2].includes(record.version)||!Array.isArray(record.events)||!Number.isSafeInteger(record.end)||record.end<0||record.end>60000||record.events.length>30000)throw Error('回放格式不兼容')
  const play=new Playback(record,visuals)
- while(!play.done){
-  if(play.battle.phase==='ready')throw Error('回放缺少首波')
-  play.step()
- }
+ play.advanceTo(record.end)
  if(play.battle.phase!==record.result||play.battle.tick!==record.end||play.cursor!==record.events.length)throw Error('战斗记录失效')
  return play.battle
 }

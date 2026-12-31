@@ -28,6 +28,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run pages:check
+      - name: Bundle the standalone game
+        run: |
+          npm run package
+          zip -Xj dist/Blockbound-Defenders.zip release/Blockbound-Defenders.html
+          unzip -t dist/Blockbound-Defenders.zip
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist

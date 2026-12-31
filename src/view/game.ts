@@ -88,7 +88,7 @@ export class Game{
   if(this.book.data.pending){this.confirm=config;this.ui.forget();return}
   this.launch(config)
  }
- private launch(config:Config,replay?:Replay,pending?:Replay){
+ private launch(config:Config,replay?:Replay,pending?:Replay,from=0){
    const p=this.book.data
    const continued=pending?restore(pending,true):undefined
    const next=lib.levels.all[lib.levels.get(config.level).index+1]
@@ -101,9 +101,10 @@ export class Game{
     },
     settings:()=>{this.checkpoint(true);this.go('settings')},
     won:b=>{const message=settle(p,b);this.save();return message},
-    replay:r=>this.launch(r.config,r),
+    replay:(r,tick=0)=>this.launch(r.config,r,undefined,tick),
     next:next&&(!replay||levelOpen(p,next.index))?()=>{this.battle=undefined;this.open(next)}:undefined
-   },replay,continued)
+   },replay,continued,from)
+   if(replay&&this.battle?.playback&&!this.battle.b.ended)run.clock.speed=this.battle.clock.speed
    this.battle=run
    this.chapter=run.b.level.chapter
    this.stack=['home','campaign','level']

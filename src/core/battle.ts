@@ -264,6 +264,7 @@ export class Battle{
   const wave=this.level.waves[this.wave++]
   this.grant(early,'early')
   this.phaseStart=this.tick
+  this.stats.waveStarts[this.wave]=this.tick
   this.wavePaid=false
   for(const g of wave.groups)for(let i=0;i<g.count;i++){
    const path=g.route<0?i%this.level.routes.length:g.route
@@ -288,6 +289,7 @@ export class Battle{
     uidBlock:0,cd:0,last:-99,buff:false,hidden:false,ghost:false,calls:0,child,phase:1,warning:0,special:this.tick+180,hitAt:-100
   }
   this.enemies.push(e);this.stats.all++
+  this.stats.front(e,this.tick).arrivals++
   if(child)this.stats.added++
   return e
  }
@@ -341,6 +343,14 @@ export class Playback{
  step(){
   if(this.done)return
   this.battle.step();this.feed()
+ }
+ // A seek always includes every player action recorded at its destination tick.
+ advanceTo(tick:number){
+  if(!Number.isSafeInteger(tick)||tick<this.battle.tick||tick>this.record.end)throw Error('回放位置无效')
+  while(!this.done&&this.battle.tick<tick){
+   if(this.battle.phase==='ready')throw Error('回放缺少首波')
+   this.step()
+  }
  }
  get done(){return this.battle.ended||this.battle.tick>=this.record.end}
 }
