@@ -19,7 +19,7 @@ import type {Controls} from './controls'
 
 export interface Hooks{
  retry:()=>void;leave:()=>void;won:(battle:Battle)=>string
- replay:(record:Replay,tick?:number)=>void;next?:()=>void;settings?:()=>void
+ replay:(record:Replay,tick?:number)=>void;next?:()=>void;settings?:()=>void;ending?:()=>void
 }
 export function portrait(g:Ctx,key:string,x:number,y:number,size=30){
  g.save()
@@ -371,7 +371,10 @@ export class Encounter{
   },false,['查看战报','按输出、收支和路线复盘'],'blockbound:field_guide')
   ui.button('replay',269,212,102,32,'回放',()=>this.hooks.replay(b.snapshot()),false,undefined,'play')
   ui.button('restart',374,212,102,32,'重新挑战',this.hooks.retry)
-  ui.button('leave',164,254,this.hooks.next&&win?154:312,32,'返回战役',this.hooks.leave)
-  if(this.hooks.next&&win)ui.button('next-level',322,254,154,32,'下一关',this.hooks.next,false,undefined,'flag')
+  const next=win&&this.hooks.next,ending=win&&this.hooks.ending
+  const width=next&&ending?102:next||ending?154:312
+  ui.button('leave',164,254,width,32,'返回战役',this.hooks.leave)
+  if(ending)ui.button('ending',next?269:322,254,width,32,'章节尾声',ending,false,undefined,'book',!next)
+  if(next)ui.button('next-level',476-width,254,width,32,'下一关',next,false,undefined,'flag')
  }
 }

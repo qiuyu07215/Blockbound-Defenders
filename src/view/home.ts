@@ -4,7 +4,7 @@ import {label,cream,gray,panel} from './ui'
 import {totalStars,type SaveBook} from '../core/save'
 import type {Controls} from './controls'
 
-export type Screen='home'|'campaign'|'level'|'loadout'|'heroes'|'research'|'book'|'settings'|'saves'|'battle'|'help'|'gear'
+export type Screen='home'|'campaign'|'level'|'loadout'|'heroes'|'research'|'book'|'settings'|'saves'|'battle'|'chronicle'|'help'|'gear'
 export function home(ui:Controls,book:SaveBook,go:(screen:Screen)=>void,resume:()=>void){
  const {g}=ui
  panorama(g,Math.floor(ui.time/40))

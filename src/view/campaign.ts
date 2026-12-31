@@ -1,5 +1,6 @@
 import {drawLand,landscape,type Terrain} from '../assets/land'
 import {landmark} from '../assets/landmarks'
+import {stories} from '../data/chronicle'
 import {banner,tower} from '../assets/towers'
 import {icon} from '../assets/icons'
 import {diamond,line,rect,scarlet,sea,type Ctx} from '../assets/ink'
@@ -38,7 +39,7 @@ function atlas(ch:number){
  return chapterArt[ch]
 }
 export const chapterLevels=(chapter:number)=>lib.levels.all.filter(l=>l.chapter===chapter)
-export function campaign(ui:Controls,save:Profile,ch:number,turn:(step:number)=>void,open:(level:Level)=>void,go:(page:Screen)=>void){
+export function campaign(ui:Controls,save:Profile,ch:number,turn:(step:number)=>void,open:(level:Level)=>void,go:(page:Screen)=>void,difficulty:(hard:boolean)=>void){
  const g=ui.g
  drawLand(g,atlas(ch),Math.floor(ui.time/40))
  const list=chapterLevels(ch)
@@ -52,17 +53,28 @@ export function campaign(ui:Controls,save:Profile,ch:number,turn:(step:number)=>
  list.forEach((l,i)=>{
    const [x,y]=nodes[ch][i]
    const openNode=levelOpen(save,l.index),selected=l.index===Math.min(cleared(save),lib.levels.all.length-1),boss=l.waves.some(w=>w.groups.some(g=>lib.enemies.get(g.enemy).boss))
-   const {hot,held}=ui.register('level-'+l.index,x-44,y-67,88,106,()=>open(l),!openNode,[l.name,openNode?l.intro:'完成上一关后解锁'])
+   const normal=save.stars[l.key]||0,hard=save.stars[scoreKey(l.key,true)]||0
+   const {hot,held}=ui.register('level-'+l.index,x-44,y-67,88,106,()=>open(l),!openNode,openNode?[l.name,l.intro,'普通 '+normal+'/3     困难 '+hard+'/3']:[l.name,'完成上一关后解锁'])
    if(!openNode)g.globalAlpha=.79
-   tower(g,x,y,['bow','frost','forge','rune','red','bolt'][(i+ch)%6],boss?4:1+i%3,openNode?Math.floor(ui.time/400)%3:0)
-   if(selected||boss)banner(g,x+16,y-45,boss?scarlet:sea,ui.time/450)
+   if(stories[ch])landmark(g,l.landmark,x,y-2,openNode?Math.floor(ui.time/40):0)
+   else tower(g,x,y,['bow','frost','forge','rune','red','bolt'][(i+ch)%6],boss?4:1+i%3,openNode?Math.floor(ui.time/400)%3:0)
+   if(selected||boss)banner(g,x+28,y-38,boss?scarlet:sea,ui.time/450)
    g.globalAlpha=1
    panel(g,x-44,y+6,88,22,!openNode?'disabled':held?'pressed':hot||selected?'active':'dark')
    label(g,x,y+17,(l.index+1)+' '+l.name,openNode?hot||selected?cream:white:gray,'center')
-   stars(g,x-16,y+36,Math.max(save.stars[l.key]||0,save.stars[scoreKey(l.key,true)]||0))
+   stars(g,x-16,y+36,save.hard?hard:normal)
    if(!openNode){rect(g,x-8,y-27,16,14,'#221a29df');icon(g,x,y-21,'lock')}
  })
  ui.button('home',8,8,78,27,'主菜单',()=>go('home'),false,undefined,'back')
+ for(const [i,label] of ['普通','困难'].entries()){
+   const hard=i===1
+   const sum=list.reduce((s,l)=>s+(save.stars[scoreKey(l.key,hard)]||0),0)
+   ui.button('map-'+(hard?'hard':'normal'),91+i*52,8,50,27,label,()=>difficulty(hard),false,[label+'难度','本章 '+sum+' / '+list.length*3+' 星辉','切换地图星级和出战难度'],undefined,save.hard===hard)
+ }
+ if(stories[ch]){
+   const available=levelOpen(save,list[0].index)
+   ui.button('journal',447,8,74,27,'战记',()=>go('chronicle'),!available,[chapterNames[ch],available?'查看故事和两种难度的星级':'开放本章后可阅读'],'book')
+ }
  panel(g,198,5,244,36,'stone');panel(g,203,10,234,26,'dark')
  label(g,320,23,'第'+(['一','二','三','四'][ch]??String(ch+1))+'章   '+chapterNames[ch],cream,'center')
  ui.button('chapter-prev',204,11,26,24,'',()=>turn(-1),ch===0,undefined,'back')
@@ -96,7 +108,7 @@ export function levelInfo(ui:Controls,p:Profile,go:(page:Screen)=>void,difficult
  for(const [i,[key,text]] of [['heart',String((p.hard?12:20)+(learned.gate||0)*2)],['gem',String(l.coins+(learned.stock||0)*12)],['flag',l.waves.length+' 波']].entries()){
   icon(g,388+i*73,129,key);label(g,400+i*73,129,text)
  }
- words(g,l.intro,376,153,225,cream)
+ words(g,l.intro,376,150,225,cream)
  label(g,376,196,'敌军情报',gray)
  keys.forEach((key,i)=>{
   const w=Math.min(37,Math.floor(230/keys.length))

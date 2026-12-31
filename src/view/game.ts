@@ -1,6 +1,8 @@
 import {Controls} from './controls'
 import {Encounter} from './encounter'
 import {home,type Screen} from './home'
+import {stories} from '../data/chronicle'
+import {chronicle} from './chronicle'
 import {campaign,levelInfo} from './campaign'
 import {Loadout} from './loadout'
 import {Growth} from './growth'
@@ -30,6 +32,8 @@ export class Game{
  private screen:Screen='home'
  private stack:Screen[]=[]
  private chapter=0
+ private prologue=false
+ private difficulty=(hard:boolean)=>{this.book.data.hard=hard;this.save()}
  private confirm?:Config
  private savedTick=0
  private savedEvents=0
@@ -57,6 +61,7 @@ export class Game{
   this.ui.forget()
   this.confirm=undefined
   this.screen=target
+  if(target==='chronicle')this.prologue=false
   if(target==='loadout')this.loadout.reset()
   if(target==='saves')this.settings.reset()
  }
@@ -91,7 +96,8 @@ export class Game{
  private launch(config:Config,replay?:Replay,pending?:Replay,from=0){
    const p=this.book.data
    const continued=pending?restore(pending,true):undefined
-   const next=lib.levels.all[lib.levels.get(config.level).index+1]
+   const level=lib.levels.get(config.level)
+   const next=lib.levels.all[level.index+1]
    const run=new Encounter(this.ui,config,{
     retry:()=>replay?this.requestStart(config):this.launch(config),
     leave:()=>{
@@ -102,6 +108,7 @@ export class Game{
     settings:()=>{this.checkpoint(true);this.go('settings')},
     won:b=>{const message=settle(p,b);this.save();return message},
     replay:(r,tick=0)=>this.launch(r.config,r,undefined,tick),
+    ending:stories[level.chapter]&&next?.chapter!==level.chapter?()=>this.go('chronicle'):undefined,
     next:next&&(!replay||levelOpen(p,next.index))?()=>{this.battle=undefined;this.open(next)}:undefined
    },replay,continued,from)
    if(replay&&this.battle?.playback&&!this.battle.b.ended)run.clock.speed=this.battle.clock.speed
@@ -130,8 +137,13 @@ export class Game{
   ui.help=p.options.tips
   switch(this.screen){
    case 'home':home(ui,book,go,this.resume);break
-   case 'campaign':campaign(ui,p,this.chapter,n=>{this.chapter+=n},this.open,go);break
-   case 'level':levelInfo(ui,p,go,hard=>{p.hard=hard;this.save()},this.start,key=>{this.guide.intel(key);go('book')},i=>{go('loadout');this.loadout.select(Math.min(i,this.loadout.deck.length))});break
+   case 'campaign':campaign(ui,p,this.chapter,n=>{this.chapter+=n},this.open,go,this.difficulty);break
+   case 'chronicle':chronicle(ui,p,this.chapter,back,this.prologue,()=>{this.prologue=!this.prologue},(l,hard)=>{
+    this.battle=undefined
+    p.hard=hard
+    this.open(l)
+   });break
+   case 'level':levelInfo(ui,p,go,this.difficulty,this.start,key=>{this.guide.intel(key);go('book')},i=>{go('loadout');this.loadout.select(Math.min(i,this.loadout.deck.length))});break
    case 'loadout':this.loadout.paint(ui,back);break
    case 'heroes':this.growth.heroes(ui,back);break
    case 'research':this.growth.tech(ui,back);break
@@ -187,7 +199,7 @@ export class Game{
     pads:b?.towers.map(t=>t&&[t.def.key,t.lv,t.target,...t.ranks])??[],
     chief:b?.enemies.find(v=>v.def.boss)?.def.key,warning:b?.enemies.some(v=>v.warning>b.tick),
     enemies:b?.enemies.length??0,skills:b?.heroesCd.slice()??[],hero:b?[b.hero.x,b.hero.y]:[],kills:b?.stats.defeated??0,
-    slot:this.book.slot,level:p.level,stars:totalStars(p),pending:p.pending?.end,heroKey:p.hero,gear:p.gear,tech:p.tech,options:p.options,training:p.training,playing:this.mixer.playing,deck:p.builds[p.active],planning:e?.planning
+    slot:this.book.slot,level:p.level,hard:p.hard,stars:totalStars(p),pending:p.pending?.end,heroKey:p.hero,gear:p.gear,tech:p.tech,options:p.options,training:p.training,playing:this.mixer.playing,deck:p.builds[p.active],planning:e?.planning
   }
  }
 }

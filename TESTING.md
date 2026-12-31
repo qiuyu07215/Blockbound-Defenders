@@ -40,3 +40,6 @@ P12 在本机 Chrome 159 的 1366×768、1920×1080 四组短测均约 60 帧/�
 `tests/report.test.ts` 检查出兵时刻、分裂与重组、回收款、实际门心损失和相同逻辑步的多条命令。`e2e/report.spec.ts` 从真实战役进度进入最终关回放，覆盖胜败、收支与路线跳转、进度条、左右键、Home 与 End，另一场续战、原回放和星级保持不变。第一轮截图发现路线越过缩略图边框，快速点击进度条可能读到上一帧位置。限制绘制区域，改为在松开时读取指针，复看终章回放 5 分 43 秒的中点 2 分 51 秒。[贡献](docs/screenshots/contribution-win.png) · [收支](docs/screenshots/income-win.png) · [突破](docs/screenshots/lanes-loss.png) · [时间轴](docs/screenshots/timeline-win.png)。
 
 `npm run package` 生成 `release/Blockbound-Defenders.html`。`npm run package:check` 在断网的浏览器上下文中直接打开本机文件，检查三份许可、字体加载、配乐、建塔、击杀和刷新续战。初测 Chrome 159 与 Edge 159 均恢复至第 298 步，1 次击败，79 晶石，零外部请求、零控制台错误。用 `PW_CHANNEL=msedge` 选择本机 Edge，亦可传入另一个已解压的 HTML 路径。
+## 章节与星级
+
+`npm run e2e -- campaign.spec endings.spec` 覆盖四章地标、难度切换、战记、逐关解锁和最终结局。`endings.spec.ts` 从空进度开始，按普通、困难顺序逐关推进。用游戏公开指令取得每场三星战斗记录，把同一场终点前一步作为续战，浏览器校验并还原全部指令，再继续最后一步，逐场核对星级、回放和下一关。累计 44 场 132 星。此项验证恢复结算，不等同逐步点击。第一轮机弩优先取首胜为 129 星。改取三星策略后，困难淬火长堤用电弧，困难星轨高台和折跃岩庭用封锁。[序章](docs/screenshots/journal-start.png) · [翠野](docs/screenshots/campaign-0.png) · [遗迹](docs/screenshots/campaign-1.png) · [熔岩](docs/screenshots/campaign-2.png) · [虚空](docs/screenshots/campaign-3.png) · [结局，含剧透](docs/screenshots/journal-crown.png)。
