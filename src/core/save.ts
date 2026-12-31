@@ -55,11 +55,36 @@ export function research(p:Profile,key:string){
  p.tech[key]=rank+1
  return true
 }
+// A replay may use a different training allocation than the current one. Check its
+// prerequisites and budget independently without spending the player's points.
+function legalSetup(p:Profile,c:Config){
+ if(!c||!lib.levels.has(c.level)||!levelOpen(p,lib.levels.get(c.level).index)||!lib.heroes.has(c.hero))return false
+ if(!Number.isSafeInteger(c.seed)||typeof c.hard!=='boolean')return false
+ if(!lib.gear.has(c.gear)||lib.gear.get(c.gear).unlock>cleared(p))return false
+ if(!Array.isArray(c.loadout)||c.loadout.length!==5||c.loadout.some(k=>!unlocked(p,k)))return false
+ if(new Set(c.loadout.map(k=>lib.towers.get(k).key)).size!==5)return false
+ if(!Number.isInteger(c.rank)||c.rank<1||c.rank>heroRank(p))return false
+ const skills=c.training
+ if(!Array.isArray(skills)||skills.length!==4||skills.some(v=>v!==integer(v,3)))return false
+ if(used(skills)>Math.min(24,1+Math.floor(totalStars(p)/2))||skills[3]>0&&skills[0]+skills[1]+skills[2]<3)return false
+ if(!c.tech||Array.isArray(c.tech)||typeof c.tech!=='object')return false
+ const ranks=Object.values(c.tech)
+ if(ranks.some(v=>v!==integer(v,3))||used(ranks)>totalStars(p))return false
+ for(const [key,n] of Object.entries(c.tech)){
+   if(!lib.tech.has(key))return false
+   const t=lib.tech.get(key)
+   if(key!==t.key||n&&t.requires&&!c.tech[t.requires])return false
+ }
+ // Multiple packages can provide the same effect. No effect can exceed rank 3.
+ const points=(values:number[])=>values.reduce((s,v)=>s+v,0)
+ return points(ranks)===points(Object.values(technologyLevels(c.tech)))
+}
 export function configFor(p:Profile):Config{
  const l=lib.levels.get(p.level)
- if(!levelOpen(p,l.index)||p.builds[p.active].some(k=>!unlocked(p,k)))throw Error('关卡或编队尚未解锁')
- return {level:p.level,hard:p.hard,hero:p.hero,gear:p.gear,rank:heroRank(p),seed:l.seed+173+(p.hard?3:0),
+ const c={level:p.level,hard:p.hard,hero:p.hero,gear:p.gear,rank:heroRank(p),seed:l.seed+173+(p.hard?3:0),
  training:ranks(p).slice(),tech:{...p.tech},loadout:p.builds[p.active].slice()}
+ if(!legalSetup(p,c))throw Error('关卡、编队或成长配置不可用')
+ return c
 }
 export function settle(p:Profile,b:Battle){
  if(!b.ended)return ''
@@ -76,7 +101,7 @@ export function settle(p:Profile,b:Battle){
 const integer=(v:unknown,cap:number)=>typeof v==='number'&&Number.isInteger(v)?clamp(v,0,cap):0
 const dict=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'?v as Record<string,unknown>:{}
 export function restore(record:Replay,visuals=false){
- if(record.version!==1||!Number.isSafeInteger(record.end)||record.end<0||record.end>60000||record.events.length>30000)throw Error('回放格式不兼容')
+ if(![1,2].includes(record.version)||!Array.isArray(record.events)||!Number.isSafeInteger(record.end)||record.end<0||record.end>60000||record.events.length>30000)throw Error('回放格式不兼容')
  const play=new Playback(record,visuals)
  while(!play.done){
   if(play.battle.phase==='ready')throw Error('回放缺少首波')
@@ -85,7 +110,7 @@ export function restore(record:Replay,visuals=false){
  if(play.battle.phase!==record.result||play.battle.tick!==record.end||play.cursor!==record.events.length)throw Error('战斗记录失效')
  return play.battle
 }
-export function migrate(raw:unknown):Profile{
+export function migrate(raw:unknown,notice?:(message:string)=>void):Profile{
  const data=dict(raw)
  if(![1,2,3].includes(Number(data.version)))throw Error('存档版本无法识别')
  const p=fresh()
@@ -104,7 +129,7 @@ export function migrate(raw:unknown):Profile{
  p.builds=p.builds.map((def,i)=>{
   const b=builds[i]
   if(!Array.isArray(b))return def
-  return [...new Set(b.filter(k=>typeof k==='string'&&unlocked(p,k)))].slice(0,5)
+  return [...new Set(b.filter(k=>typeof k==='string'&&unlocked(p,k)).map(k=>lib.towers.get(k).key))].slice(0,5)
  })
  p.active=integer(data.active,2)
  for(const t of lib.tech.all){
@@ -126,15 +151,12 @@ export function migrate(raw:unknown):Profile{
   const r=data[k] as Replay|undefined
   if(!r)continue
   try{
-    const c=r.config
-    if(!c||!lib.levels.has(c.level)||!levelOpen(p,lib.levels.get(c.level).index)||!lib.heroes.has(c.hero))continue
-    if(!Array.isArray(c.loadout)||c.loadout.some(k=>!unlocked(p,k)))continue
-    if(!Number.isInteger(c.rank)||c.rank<1||c.rank>heroRank(p)||!lib.gear.has(c.gear)||lib.gear.get(c.gear).unlock>cleared(p))continue
-    if(!Array.isArray(c.training)||c.training.length!==4||c.training.some(v=>v!==integer(v,3))||used(c.training)>Math.min(24,1+Math.floor(totalStars(p)/2)))continue
-    if(Object.values(c.tech).some(v=>v!==integer(v,3))||used(Object.values(c.tech))>totalStars(p))continue
+    if(!legalSetup(p,r.config))throw Error('配置无效')
     const b=restore(r)
-    if(b.ended===(k==='last'))p[k]=r
-  }catch{continue}
+    if(b.ended!==(k==='last'))throw Error('战斗状态无效')
+    p[k]=b.snapshot()
+    if(r.version===1)notice?.('旧战斗已按当前规则重新演算')
+  }catch{notice?.('战斗记录失效，战役进度已保留')}
  }
  return p
 }
@@ -150,7 +172,7 @@ export class SaveBook{
  constructor(private storage:StorageLike){
   try{this.slot=integer(Number(storage.getItem(this.prefix+'active')),2);this.pick(this.slot)}catch{this.warning='存储不可用，进度仅在本次打开时有效'}
  }
- read(slot:number):Profile{
+ read(slot:number,loading=false):Profile{
    const name=this.prefix+'slot.'+slot
    let bad=false
    for(const key of [name,name+'.backup']){
@@ -159,7 +181,7 @@ export class SaveBook{
     try{
      const raw=JSON.parse(s)
      if(Number(raw?.version)>3){this.writeProtected.add(slot);throw Error('存档来自新版')}
-     const profile=migrate(raw)
+     const profile=migrate(raw,warning=>{if(loading)this.warning=warning})
      if(bad){this.badPrimary.add(slot);this.warning='主存档损坏，已从备份恢复'}
      return profile
     }catch{bad=true}
@@ -172,7 +194,7 @@ export class SaveBook{
    try{
     this.warning=''
     const original=this.storage.getItem(this.prefix+'slot.'+slot)
-    const data=this.read(slot)
+    const data=this.read(slot,true)
     if(this.writeProtected.has(slot))throw Error('槽位已受保护')
     this.storage.setItem(this.prefix+'active',String(slot))
     this.slot=slot;this.data=data;this.original=original

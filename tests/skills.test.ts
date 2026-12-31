@@ -52,7 +52,21 @@ test.each([0,1,2,3])('白骨弓楼、重弩、红晶塔的独立弹道专精，�
  impact(chain.b,chain.t,source,source,20,'physical',1)
  expect(chain.output.hits).toBe(rank+1)
  const wheel=bench('red',1,rank)
- expect(wheel.t.stats.delay).toBe(Math.round(10*.844/(1+.17*rank)))
+ expect(wheel.t.stats.delay).toBeCloseTo(10*.844/(1+.17*rank))
+})
+
+test('飞轮每档提升实际连射次数，空闲不能储存额外攻击',()=>{
+ const counts=[0,1,2,3].map(rank=>{
+   const {b,t,dummy}=bench('red',1,rank)
+   for(let i=0;i<140;i++){b.tick++;updateAttacks(b)}
+   dummy()
+   for(let i=0;i<500;i++){
+     b.tick++;updateAttacks(b)
+     if(i===1)expect(t.shots).toBe(1)
+   }
+   return t.shots
+ })
+ for(let i=1;i<counts.length;i++)expect(counts[i]-counts[i-1]).toBeGreaterThan(10)
 })
 
 test.each([0,1,2,3])('铁卫、蛛卫与金鬃卫的强化，第 %i 阶',rank=>{
@@ -70,7 +84,7 @@ test.each([0,1,2,3])('铁卫、蛛卫与金鬃卫的强化，第 %i 阶',rank=>{
  expect((fly.toxin?.per??0)*100).toBeCloseTo(30*rank)
  const spear=bench('barracks',0,rank)
  expect(spear.t.stats.count).toBe(3)
- expect(spear.t.stats.power).toBe(Math.round(9*4.3*(1+.28*rank)))
+ expect(spear.t.stats.power).toBe(Math.round(11*4.3*(1+.28*rank)))
  const flag=bench('barracks',1,rank)
  expect(flag.t.stats.guardHp).toBe(Math.round(78*2.65*(1+.36*rank)))
 })

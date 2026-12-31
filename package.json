@@ -11,8 +11,11 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "e2e": "playwright test",
+    "perf": "tsx scripts/perf.ts",
     "art:check": "tsx scripts/art-check.ts",
     "balance": "tsx scripts/balance.ts",
+    "compare": "tsx scripts/compare.ts",
+    "balance:full": "npm run balance && npm run compare && tsx scripts/report.ts",
     "format": "prettier --write src tests e2e scripts *.ts *.html",
     "check": "prettier --check src tests e2e scripts *.ts *.html"
   },

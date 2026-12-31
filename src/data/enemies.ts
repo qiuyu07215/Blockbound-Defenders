@@ -27,8 +27,14 @@ export const enemies=[
  foe('swift','追星鹿','haste','奔跑时不断加速，受阻后重新起步。',144,25,.1,.25,.32,18,15),
  foe('shade','缚影师','curse','周期削弱最近防御塔的攻击。',203,19,.19,.43,.4,22,18),
  foe('giant','浮岛巨灵','siege','抗控很高，长臂震击守卫。',384,14,.43,.39,.7,43,26,3),
- foe('warden','荆棘山主','chief','三阶段。预警后踩踏友军，召唤岩爪狼。',2180,11,.28,.21,.7,41,130,20,false,true),
- foe('oracle','深殿守望者','deep','三阶段。回声波封锁附近塔并唤起隙光灵。',2950,12,.22,.43,.75,43,175,20,false,true),
- foe('foundry','熔炉巨像','ash','三阶段。熔爆震击，获得熔壳并释放焰翼蝠。',3840,11,.48,.22,.78,60,220,20,false,true),
- foe('regent','裂隙王座','rift','三阶段。扭曲空间，召唤折光鳐并向前跃迁。',4760,12,.39,.39,.82,65,320,20,false,true)
+ foe('warden','荆棘山主','chief','三阶段。预警后踩踏友军，召唤岩爪狼。',3070,11,.28,.21,.7,41,130,20,false,true),
+ foe('oracle','深殿守望者','deep','三阶段。回声波封锁附近塔并唤起隙光灵。',4830,12,.22,.43,.75,43,175,20,false,true),
+ foe('foundry','熔炉巨像','ash','三阶段。熔爆震击，获得熔壳并释放焰翼蝠。',7320,11,.48,.22,.78,60,220,20,false,true),
+ foe('regent','裂隙王座','rift','三阶段。扭曲空间，召唤折光鳐并向前跃迁。',10240,12,.39,.39,.82,65,320,20,false,true)
 ]
+// Scale early enemies before late-game traits take over. Keep the first tutorial gentle.
+export function enemyHealth(def:EnemyDef,index:number,hard:boolean,child=false){
+ const pressure=Math.max(0,Math.min(index*.05,.16,(13-index)*.027))
+ const difficulty=hard?1.29+Math.max(0,13-index)*.025:1
+ return Math.round(def.hp*(1+index*.039+pressure)*difficulty*(child?.68:1))
+}

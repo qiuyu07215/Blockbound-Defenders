@@ -14,7 +14,8 @@ export const teams:Team[]=[
  {name:'机弩',hero:'smith',gear:'pierce',towers:['bolt','red','beacon','frost','forge','rune'],priority:edge},
  {name:'星火',hero:'mage',gear:'swift',towers:['star','lava','bolt','frost','beam','rune','bow','forge'],priority:ward},
  {name:'封锁',hero:'scout',gear:'ember',towers:['echo','bolt','brew','web','void','rune','red','bow','frost'],priority:edge},
- {name:'驻防',hero:'knight',gear:'gold',towers:['rune','red','barracks','fungus','bow','forge','frost'],priority:ward}
+ {name:'驻防',hero:'knight',gear:'gold',towers:['rune','red','barracks','fungus','bow','forge','frost'],priority:ward},
+ {name:'电弧',hero:'mage',gear:'ember',towers:['bolt','red','brew','star','beam','rune','frost','forge'],priority:ward}
 ]
 export function prepare(p:Profile, team:Team){
  p.hero=team.hero
@@ -27,7 +28,7 @@ export function prepare(p:Profile, team:Team){
  return configFor(p)
 }
 
-export function placements(b:Battle){
+export function placements(b:Battle,only?:string){
  const deck=b.config.loadout
  // Estimate reachable road for every pad separately, with the weakest lane weighted twice.
  const choices=b.level.pads.map((pad,index)=>{
@@ -43,18 +44,32 @@ export function placements(b:Battle){
    return {index,p,score:Math.min(...lanes)*2+lanes.reduce((a,b)=>a+b)/lanes.length}
  }).sort((a,b)=>b.score-a.score)
  const plan:Command[]=[]
- const build=(i:number,j:number)=>plan.push({op:'build',pad:choices[i].index,key:deck[j]})
+ const build=(i:number,j:number)=>{
+   const key=only??deck[j],pad=choices[i].index
+   plan.push({op:'build',pad,key})
+ }
  const up=(...ids:number[])=>ids.forEach(i=>plan.push({op:'upgrade',pad:choices[i].index}))
  const branch=(i:number,index:number)=>plan.push({op:'branch',pad:choices[i].index,index})
  build(0,0);build(1,1)
- up(0,1);build(2,2);up(0,2,1,0)
- build(3,3);up(1,2);build(4,4);up(2,3,4)
- branch(0,0);branch(1,0)
+ up(0,1);build(2,2)
+ const chain=!only&&deck[1]==='red'
+ if(chain){
+   up(1,1);branch(1,0)
+   up(0,0,2)
+ }else up(0,2,1,0)
+ build(3,3);if(!chain)up(1)
+ up(2);build(4,4);up(2,3,4)
+ branch(0,0);if(!chain)branch(1,0)
  build(5,0);up(3,5,4,5,3,4,5)
  branch(0,1);branch(0,0);branch(0,0);branch(1,1);branch(1,0);branch(1,0)
  for(let i=6;i<choices.length;i++){
   build(i,(i-5)%deck.length)
   up(i,i,i)
+ }
+ // Spend the last waves' income on specialist skills once the route is covered.
+ for(let rank=0;rank<3;rank++) for(let i=0;i<choices.length;i++)for(const slot of [0,1]){
+   const bought=i<2?(slot===0?3:1):0
+   if(rank>=bought)branch(i,slot)
  }
  return {plan,center:choices[0].p}
 }
@@ -88,9 +103,12 @@ function tactics(b:Battle,center:{x:number;y:number}){
  }
 }
 
-export function play(config:Config,skills=true,verify=true){
+export function play(config:Config,skills:boolean|number=true,verify=true,only?:string){
  const b=new Battle(config,false)
- const {plan,center}=placements(b)
+ const {plan,center}=placements(b,only)
+ const every=typeof skills==='number'?skills:1
+ const opening=b.coins
+ const boss={progress:0,age:0,phase:0,casts:0}
  const losses:{wave:number;tick:number;lost:number}[]=[]
  const buy=()=>{while(plan.length&&b.command(plan[0]))plan.shift()}
  b.command({op:'move',...center})
@@ -102,13 +120,23 @@ export function play(config:Config,skills=true,verify=true){
  while(!b.ended&&b.tick<50000){
    if(b.tick%25===0){
      buy()
-     if(skills)tactics(b,center)
+     if(skills&&b.tick%(every*25)===0)tactics(b,center)
    }
    const hp=b.hp
    b.step()
+   assert.ok(b.coins>=0)
+   const chief=b.enemies.find(e=>e.def.boss)
+   if(chief){
+      boss.progress=Math.max(boss.progress,chief.s/b.routes[chief.path].length)
+      boss.age=chief.age
+      boss.phase=chief.phase
+      boss.casts=chief.calls
+   }
    if(hp!==b.hp)losses.push({wave:b.wave,tick:b.tick,lost:hp-b.hp})
  }
  assert.ok(b.ended,config.level+' timed out')
+ assert.equal(b.stats.all,b.stats.defeated+b.stats.leaks+b.enemies.length)
+ assert.equal(opening+b.stats.byWave.reduce((sum,w)=>sum+w.wave+w.early+w.loot+w.terrain+w.refund-w.spent,0),b.coins)
  const record=b.snapshot()
  if(verify){
   const replay=restore(record)
@@ -116,7 +144,7 @@ export function play(config:Config,skills=true,verify=true){
   assert.equal(replay.hp,b.hp)
   assert.equal(replay.coins,b.coins)
  }
- const result={name:b.level.name,hp:b.hp,maxHp:b.maxHp,stars:b.stars,leaks:b.stats.leaks,defeated:b.stats.defeated,losses,
+ const result={opening,remaining:b.coins,boss,name:b.level.name,hp:b.hp,maxHp:b.maxHp,stars:b.stars,leaks:b.stats.leaks,defeated:b.stats.defeated,losses,
   control:b.stats.controlled/Math.max(1,b.stats.enemyTicks),
   sources:Object.entries(b.stats.bySource).map(([key,v])=>({key,...v,efficiency:v.effective/Math.max(1,v.cost-v.refund)})),
   income:b.stats.byWave,record}

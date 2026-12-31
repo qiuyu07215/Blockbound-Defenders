@@ -1,7 +1,7 @@
 import {Battle,Playback} from '../core/battle'
 import {FixedClock} from '../core/clock'
 import {spellStats} from '../core/actors'
-import {rate,towerPower} from '../core/combat'
+import {shotDelay,towerPower} from '../core/combat'
 import {clamp,distance,xy} from '../core/math'
 import {snap} from '../core/path'
 import {siteInfo,bridgeRadius,relayRadius,ruinRadius,type Command,type Config,type Replay,type Tower} from '../core/state'
@@ -231,7 +231,7 @@ export class Encounter{
   const net=['未连接','联机','供能','协同']
   const status=t.jam>b.tick?'干扰中':t.network?net[t.network]+' +'+(t.network*8+b.tech('clock')*4)+'%':t.aura?'辉光增益':kindNames[t.def.kind]
   label(g,218,320,status,t.jam>b.tick?'#ff8566':sky,'right')
-  const atk=Math.round(towerPower(b,t)),sec=(Math.ceil(t.stats.delay/rate(b,t))/25).toFixed(2)
+  const atk=Math.round(towerPower(b,t)),sec=(shotDelay(b,t)/25).toFixed(2)
   label(g,13,339,'伤害 '+atk+'  间隔 '+sec+'s  范围 '+t.stats.range)
  }
  private siteMenu(){

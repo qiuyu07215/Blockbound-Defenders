@@ -133,3 +133,13 @@ test('所有技能升级提升强度与范围，缩短冷却，未冷却时不�
   }
  }
 })
+test('大范围攻击只分摊伤害，控制效果不随目标数量降低',()=>{
+ const {b,cast,dummy}=exercise('mage')
+ const group=Array.from({length:8},()=>dummy())
+ const power=spellStats(b,0).power
+ expect(cast(0)).toBe(true)
+ for(const e of group){
+   expect(e.max-e.hp).toBeCloseTo(power*5/8)
+   expect(e.stop).toBe(75)
+ }
+})

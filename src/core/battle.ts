@@ -1,3 +1,4 @@
+import {enemyHealth} from '../data/enemies'
 import {lib,technologyLevels} from '../data/library'
 import {TICKS,type Level,type HeroDef,type TowerDef,type EnemyDef,targetNames} from '../data/types'
 import {towerStats,skillPrice,isGuard} from '../data/towers'
@@ -47,7 +48,7 @@ export class Battle{
   this.techLevels=technologyLevels(c.tech)
   this.charm=lib.gear.get(c.gear).effect
   this.heroDef=lib.heroes.get(c.hero)
-  if(c.loadout.length!==5||new Set(c.loadout).size!==5||!c.loadout.every(k=>lib.towers.has(k)))throw Error('需要选择五种不同的塔')
+  if(c.loadout.length!==5||!c.loadout.every(k=>lib.towers.has(k))||new Set(c.loadout.map(k=>lib.towers.get(k).key)).size!==5)throw Error('需要选择五种不同的塔')
   this.rng=random(c.seed)
   this.routes=this.level.routes.map(p=>new Route(p))
   this.towers=this.level.pads.map(()=>null)
@@ -72,7 +73,7 @@ export class Battle{
  get queued(){return this.queue.length}
  get stars(){return this.phase!=='win'?0:this.hp===this.maxHp?3:this.hp>=this.maxHp*.55?2:1}
  get refundRate(){return this.phase==='ready'?1:.68+this.tech('salvage')*.06}
- snapshot():Replay{return structuredClone({config:this.config,events:this.events,end:this.tick,result:this.phase,version:1})}
+ snapshot():Replay{return structuredClone({config:this.config,events:this.events,end:this.tick,result:this.phase,version:2})}
  effect(kind:string,a:Point,b:Point=a,life=9,size=8,text?:string){
   if(this.visuals)this.fx.push({x:a.x,y:a.y,kind,tx:b.x,ty:b.y,born:this.tick,life,size,text})
  }
@@ -180,7 +181,7 @@ export class Battle{
    }else{
     const armor=t.def.style==='forge'?.42:t.def.style==='web'?.06:.22
     this.allies.push({x:this.wave?t.x:to.x,y:this.wave?t.y:to.y,to,key:t.def.style+'-guard',pad:t.pad,uid:++this.serial,
-    hp:max,max,range:22,cap:t.def.style==='forge'?2:1,speed:51,armor,cd:0,last:-99,
+    hp:max,max,range:t.def.style==='web'?36:26,cap:t.def.style==='forge'?2:1,speed:51,armor,cd:0,last:-99,
     revive:0,shield:0,walk:false,flip:false,block:[],power:t.stats.power,delay:t.stats.delay})
    }
   }
@@ -276,8 +277,7 @@ export class Battle{
  }
  spawn(def:EnemyDef,path:number,s=0,child=false){
   const route=this.routes[path]
-  const mult=(1+this.level.index*.039)*(this.config.hard?1.29:1)
-  const max=Math.round(def.hp*mult*(child?.68:1))
+  const max=enemyHealth(def,this.level.index,this.config.hard,child)
   const e:Enemy={
     ...route.at(s),path,s,remaining:route.length-s,uid:++this.serial,def,age:0,hp:max,max,barrier:def.trait==='shield'?Math.round(max*.45):0,
     slow:0,slowEnd:0,stop:0,lift:0,chill:0,weak:0,expose:0,exposed:0,reveal:0,bounty:0,marked:0,

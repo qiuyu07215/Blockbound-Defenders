@@ -88,7 +88,10 @@ export function empower(b:Battle,e:Enemy,t:Tower,damage:number,kind:Kind,shot:nu
  }
  if(style==='echo'){freeze(b,e,10);e.reveal=b.tick+70;e.hidden=false}
  if(style==='brew'){slow(b,e,.27,70);e.weak=b.tick+85}
- if(style==='web'&&shot%3===0)freeze(b,e,20)
+ if(style==='web'){
+  slow(b,e,.28,34)
+  if(shot%3===0)freeze(b,e,20)
+ }
  if(f('push'))shove(b,e,f('push'))
  if(f('drain'))for(const a of b.allies)if(a.hp>0&&distance(a,t)<=t.stats.range)a.hp=Math.min(a.max,a.hp+f('drain'))
  const expose=(style==='beacon'?.12:0)+f('expose')
@@ -152,10 +155,14 @@ export function impact(b:Battle,t:Tower,p:Point,e:Enemy|undefined,power:number,k
   }
  }
 }
+// Keep the fraction of a tick between consecutive shots. Idle time is never banked.
+export function shotDelay(b:Battle,t:Tower){
+ return Math.max(2,t.stats.delay/rate(b,t))
+}
 function fire(b:Battle,t:Tower,e:Enemy){
  const style=t.def.style
  if(t.last<b.tick-t.stats.delay-16||(t.aim!==e.uid&&style==='beam'))t.powerUp=0
- t.cd=Math.max(2,t.stats.delay/rate(b,t))
+ t.cd=shotDelay(b,t)+Math.min(0,t.cd)
  t.last=b.tick;t.aim=e.uid;t.shots++
  const power=towerPower(b,t)
  const origin={x:t.x,y:t.y-31}
@@ -192,9 +199,10 @@ function fly(b:Battle,p:Projectile){
 export function updateAttacks(b:Battle){
  for(const t of b.towers){
   if(!t||isGuard(t.def)||t.jam>b.tick)continue
-  if(--t.cd>0)continue
+  if(t.cd>0&&--t.cd>0)continue
   const e=select(b,t)
   if(e)fire(b,t,e)
+  else t.cd=0
  }
  b.shots=b.shots.filter(p=>fly(b,p))
 }

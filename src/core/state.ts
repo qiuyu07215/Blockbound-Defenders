@@ -19,7 +19,7 @@ export type Command=
  | {op:'rally';pad:number;x:number;y:number}
  | {op:'use';index:number}
 export interface RecordEntry{tick:number;command:Command}
-export interface Replay{version:1;config:Config;events:RecordEntry[];end:number;result:string}
+export interface Replay{version:1|2;config:Config;events:RecordEntry[];end:number;result:string}
 export type Phase='ready'|'running'|'win'|'loss'
 export interface Tower extends Point{
  uid:number;pad:number;def:TowerDef;lv:number;ranks:number[];spent:number;stats:ReturnType<typeof towerStats>
@@ -44,7 +44,7 @@ export interface Site extends Point{
 }
 export interface FX extends Point{kind:string;tx:number;ty:number;born:number;life:number;size:number;text?:string}
 export interface Field extends Point{kind:SpellType;radius:number;power:number;until:number;next:number}
-export interface Output{cost:number;refund:number;hits:number;damage:number;effective:number;overkill:number;kills:number}
+export interface Output{cost:number;refund:number;blocked:number;hits:number;damage:number;effective:number;overkill:number;kills:number}
 export interface Income{loot:number;wave:number;early:number;terrain:number;spent:number;refund:number}
 export class Report{
  bySource:Record<string,Output>={}
@@ -55,7 +55,7 @@ export class Report{
  defeated=0
  added=0
  all=0
- output(key:string):Output{return this.bySource[key]??={cost:0,refund:0,hits:0,damage:0,effective:0,overkill:0,kills:0}}
+ output(key:string):Output{return this.bySource[key]??={cost:0,refund:0,blocked:0,hits:0,damage:0,effective:0,overkill:0,kills:0}}
  income(wave:number):Income{return this.byWave[wave]??={loot:0,wave:0,early:0,terrain:0,spent:0,refund:0}}
 }
 export const relayRadius=135

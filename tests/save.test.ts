@@ -1,5 +1,5 @@
 import {expect,test} from 'vitest'
-import {fresh,migrate,SaveBook} from '../src/core/save'
+import {fresh,migrate,SaveBook,configFor} from '../src/core/save'
 import {Battle} from '../src/core/battle'
 import {setup} from '../src/core/state'
 
@@ -62,4 +62,40 @@ test('旧版升级保留合法成绩，忽略无效指令并保留可读进度',
  pending.events[0].tick=1
  expect(migrate({...p,pending}).pending).toBeUndefined()
  expect(migrate({...p,pending}).stars).toEqual(p.stars)
+})
+test('升级旧战斗时用当前规则复算可用的指令，无法复算时保留战役进度并明确通知',()=>{
+ const p=fresh()
+ const b=new Battle(configFor(p),false)
+ b.command({op:'wave'})
+ for(let n=0;n<150;n++)b.step()
+ const r=b.snapshot()
+ r.version=1
+ const messages:string[]=[]
+ const ready=migrate({...p,pending:r},s=>messages.push(s))
+ expect(ready.pending).toEqual(b.snapshot())
+ expect(messages.at(-1)).toContain('重新演算')
+ r.events.push({tick:1,command:{op:'build',pad:0,key:'star'}})
+ const broken=migrate({...p,pending:r,stars:{meadow:3}},s=>messages.push(s))
+ expect(broken.pending).toBeUndefined()
+ expect(broken.stars).toEqual({meadow:3})
+ expect(messages.at(-1)).toContain('失效')
+})
+
+test('编队别名不能重复占位，回放不能绕过技能前置、科技和附魔解锁',()=>{
+ const p=fresh()
+ p.builds[0][1]='bb:bow'
+ expect(()=>configFor(p)).toThrow()
+ expect(migrate(p).builds[0]).toEqual(['bow','rune','frost','red'])
+ const b=new Battle(setup(),false)
+ b.command({op:'wave'});b.step()
+ const record=b.snapshot()
+ const raw={...fresh(),stars:{meadow:3,pine:3},pending:record}
+ expect(migrate(raw).pending).toEqual(record)
+ for(const changes of [{tech:{gate:1}},{tech:{unknown:1}},{tech:{stock:3,gate:1}},{rank:3},{training:[0,0,0,1]},{training:[3,0,0,0]},{gear:'heart'},{seed:NaN},{hard:1}]){
+   const pending={...record,config:{...record.config,...changes}}
+   expect(migrate({...raw,pending}).pending).toBeUndefined()
+ }
+ const profile=fresh()
+ profile.gear='heart'
+ expect(()=>configFor(profile)).toThrow()
 })

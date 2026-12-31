@@ -33,6 +33,8 @@ export function player(page:Page){
  async function point(x:number,y:number,button:'left'|'right'='left'){
    const box=(await page.locator('canvas').boundingBox())!
    await page.mouse.click(box.x+box.width*x/640,box.y+box.height*y/360,{button})
+   // Pointer-up applies a command immediately. Read controls only after the next paint.
+   await page.evaluate(()=>new Promise<void>(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
  }
  return {start,click,read,move,shot,point,errors}
 }

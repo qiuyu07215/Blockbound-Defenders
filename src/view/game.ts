@@ -9,7 +9,7 @@ import {Guide} from './guide'
 import {Mixer} from './audio'
 import {lib} from '../data/library'
 import type {Level} from '../data/types'
-import {SaveBook,configFor,settle,restore,totalStars} from '../core/save'
+import {SaveBook,configFor,settle,restore,totalStars,levelOpen} from '../core/save'
 import type {Config,Replay} from '../core/state'
 import {rect,type Ctx} from '../assets/ink'
 import {panel,label,cream} from './ui'
@@ -30,7 +30,7 @@ export class Game{
  private screen:Screen='home'
  private stack:Screen[]=[]
  private chapter=0
- private confirm=false
+ private confirm?:Config
  private savedTick=0
  private savedEvents=0
  private savedWave=0
@@ -55,7 +55,7 @@ export class Game{
  private save=()=>{if(!this.book.save())this.ui.notify(this.book.warning)}
  private moveTo(target:Screen){
   this.ui.forget()
-  this.confirm=false
+  this.confirm=undefined
   this.screen=target
   if(target==='loadout')this.loadout.reset()
   if(target==='saves')this.settings.reset()
@@ -68,7 +68,7 @@ export class Game{
    this.moveTo(s)
  }
  private back=()=>{
-   if(this.confirm){this.confirm=false;return}
+   if(this.confirm){this.confirm=undefined;return}
    this.moveTo(this.stack.pop()??'home')
  }
  private open=(l:Level)=>{
@@ -83,16 +83,17 @@ export class Game{
   try{this.launch(record.config,undefined,record)}
   catch{this.ui.notify('记录已失效，请重新挑战')}
  }
- private start=()=>{
-  if(this.book.data.pending&&!this.confirm){this.confirm=true;this.ui.forget();return}
-  this.launch(configFor(this.book.data))
+ private start=()=>this.requestStart(configFor(this.book.data))
+ private requestStart(config:Config){
+  if(this.book.data.pending){this.confirm=config;this.ui.forget();return}
+  this.launch(config)
  }
  private launch(config:Config,replay?:Replay,pending?:Replay){
    const p=this.book.data
    const continued=pending?restore(pending,true):undefined
    const next=lib.levels.all[lib.levels.get(config.level).index+1]
    const run=new Encounter(this.ui,config,{
-    retry:()=>this.launch(config),
+    retry:()=>replay?this.requestStart(config):this.launch(config),
     leave:()=>{
      this.checkpoint(true)
      this.battle=undefined
@@ -101,7 +102,7 @@ export class Game{
     settings:()=>{this.checkpoint(true);this.go('settings')},
     won:b=>{const message=settle(p,b);this.save();return message},
     replay:r=>this.launch(r.config,r),
-    next:next?()=>{this.battle=undefined;this.open(next)}:undefined
+    next:next&&(!replay||levelOpen(p,next.index))?()=>{this.battle=undefined;this.open(next)}:undefined
    },replay,continued)
    this.battle=run
    this.chapter=run.b.level.chapter
@@ -146,7 +147,8 @@ export class Game{
     break
    }
   }
-  if(this.confirm){
+  const confirmed=this.confirm
+  if(confirmed){
     rect(ui.g,0,0,640,360,'#100d19d5')
     ui.regions=[]
     panel(ui.g,112,113,416,128)
@@ -155,16 +157,18 @@ export class Game{
     label(ui.g,320,166,'开始新战斗将替换续战记录。',undefined,'center')
     ui.button('abort',126,192,117,33,'取消',back)
     ui.button('continue',247,192,135,33,'继续旧战斗',this.resume,false,undefined,'play',true)
-    ui.button('overwrite',386,192,128,33,'开始新战斗',this.start)
+    ui.button('overwrite',386,192,128,33,'开始新战斗',()=>this.launch(confirmed))
   }
   ui.finish()
  }
  key(k:string){
+  if(this.confirm){if(k==='Escape')this.back();return}
   if(this.screen==='battle')this.battle!.key(k)
   else if(k==='Escape'&&!this.ui.fire('cancel-replace'))this.back()
   else if(k==='Enter'&&this.screen==='level'&&!this.confirm)this.ui.fire('start')
  }
  right(x:number,y:number){
+  if(this.confirm){this.back();return}
   if(this.screen==='battle')this.battle!.right(x,y)
   else if(!this.ui.fire('cancel-replace'))this.back()
  }

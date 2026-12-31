@@ -66,8 +66,9 @@ export class Settings{
      if(file.size>4000000)throw Error()
      const raw=JSON.parse(await file.text())
      if(!raw||!('stars'in raw||'scores'in raw))throw Error()
-     const profile=migrate(raw)
-     if(this.book.slot===slot)this.replace={slot,profile,message:'导入 '+totalStars(profile)+' 星辉的进度并覆盖当前存档？'}
+     let note=''
+     const profile=migrate(raw,message=>{note=message})
+     if(this.book.slot===slot)this.replace={slot,profile,message:note?note+'。确认导入覆盖？':'导入 '+totalStars(profile)+' 星辉的进度并覆盖当前存档？'}
     }catch{ui.notify('文件无法识别，存档未修改')}
    }
    input.click()

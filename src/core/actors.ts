@@ -2,7 +2,7 @@ import type {Battle} from './battle'
 import type {Enemy,Ally,Field} from './state'
 import {distance,type Point,xy,clamp} from './math'
 import {snap} from './path'
-import {hit,impact,rate,towerPower,wound,freeze,shove,slow} from './combat'
+import {hit,impact,shotDelay,towerPower,wound,freeze,shove,slow} from './combat'
 import {lib} from '../data/library'
 import {TICKS} from '../data/types'
 
@@ -12,6 +12,11 @@ export function spellStats(b:Battle,index:number){
  const power=Math.round(def.power*(1+.18*rank+.035*(b.config.rank-1)))
  const cd=Math.round(def.cd*TICKS*(1-.05*b.tech('study')-.04*rank))
  return {...def,power,cd,radius:def.radius+rank*3}
+}
+// Four foes take full spell damage. Extra targets share a smaller damage budget.
+// Crowd control still covers the whole area.
+function areaPower(power:number,count:number){
+ return count<=4?power:power*(.25+3/count)
 }
 export function cast(b:Battle,index:number,point:Point){
  if(!Number.isInteger(index)||!b.heroDef.skills[index]||b.heroesCd[index]>b.tick||b.hero.hp<=0)return false
@@ -46,9 +51,9 @@ export function cast(b:Battle,index:number,point:Point){
    b.fields.push({...p,kind:effect,power,radius,until:b.tick+duration*TICKS,next:b.tick})
    return true
  }
- for(const e of b.enemies.slice()){
-  if(e.hp<=0||distance(e,p)>radius||e.ghost)continue
-  if(effect==='bash'&&e.def.air)continue
+ const targets=b.enemies.filter(e=>e.hp>0&&distance(e,p)<=radius&&!e.ghost&&(effect!=='bash'||!e.def.air))
+ const strike=areaPower(power,targets.length)
+ for(const e of targets){
   switch(effect){
    case 'bash':freeze(b,e,50);break
    case 'whirl':case 'bomb':shove(b,e,35);break
@@ -56,7 +61,7 @@ export function cast(b:Battle,index:number,point:Point){
    case 'mark':e.exposed=e.reveal=b.tick+200;e.hidden=false;e.expose=.4;break
    case 'citadel':freeze(b,e,40);break
   }
-  const dmg=effect==='falcon'&&e.hp<e.max*.5?power*2:power
+  const dmg=effect==='falcon'&&e.hp<e.max*.5?strike*2:strike
   hit(b,e,dmg,effect==='falcon'?'pure':b.heroDef.kind,'hero')
  }
  return true
@@ -65,20 +70,20 @@ function tickField(b:Battle,f:Field){
  if(f.next>b.tick)return
  const pulse=f.next
  f.next+=f.kind==='trap'?5:f.kind==='array'?14:25
- const targets=b.enemies.filter(e=>e.hp>0&&distance(e,f)<=f.radius&&!e.ghost)
+ const targets=b.enemies.filter(e=>e.hp>0&&distance(e,f)<=f.radius&&!e.ghost&&(f.kind!=='trap'||!e.def.air))
  if(f.kind==='array'){
   const e=targets.sort((a,b)=>a.remaining-b.remaining)[0]
   if(e){hit(b,e,f.power,'physical','hero');b.effect('red',f,e,7,2)}
   return
  }
+ const power=areaPower(f.power,targets.length)
  for(const e of targets){
   if(f.kind==='trap'){
-    if(e.def.air)continue
     freeze(b,e,7)
-    if((f.until-pulse)%TICKS===0)hit(b,e,f.power,'physical','hero')
+    if((f.until-pulse)%TICKS===0)hit(b,e,power,'physical','hero')
   }else{
    if(f.kind==='storm')slow(b,e,.55,30)
-   hit(b,e,f.power,'magic','hero')
+   hit(b,e,power,'magic','hero')
    b.effect(f.kind==='storm'?'spark':'lava',f,e,9,13)
   }
  }
@@ -110,7 +115,7 @@ export function updateAllies(b:Battle){
   walk(a)
   if(t&&t.jam>b.tick)continue
   if(a.cd>0)a.cd--
-  if(a.walk)continue
+  if(a.walk){a.cd=Math.max(0,a.cd);continue}
   let target:Enemy|undefined
   const candidates=b.enemies.filter(e=>e.hp>0&&!e.ghost&&distance(a,e)<=a.range&&(!a.cap||!e.def.air)).sort((v,w)=>v.remaining-w.remaining)
   for(const e of candidates){
@@ -122,11 +127,12 @@ export function updateAllies(b:Battle){
    if(!target)target=e
   }
   if(!target){
+   a.cd=Math.max(0,a.cd)
    if(b.tick-a.last>65)a.hp=Math.min(a.max,a.hp+a.max*.0018)
    continue
   }
   if(a.cd>0)continue
-  a.last=b.tick;a.cd=Math.ceil(a.delay/(t?rate(b,t):1));a.flip=target.x>a.x
+  a.last=b.tick;a.cd=(t?shotDelay(b,t):a.delay)+Math.min(0,a.cd);a.flip=target.x>a.x
   if(t){
    t.last=b.tick
    impact(b,t,target,target,towerPower(b,t),t.def.kind,++t.shots)
@@ -142,7 +148,7 @@ function boss(b:Battle,e:Enemy){
  }
  if(e.warning===0&&e.special<=b.tick)e.warning=b.tick+55
  if(e.warning===0||b.tick<e.warning)return
- e.warning=0;e.last=b.tick;e.special=b.tick+235-stage*28
+ e.warning=0;e.calls++;e.last=b.tick;e.special=b.tick+235-stage*28
  const trait=e.def.trait
  b.effect('nova',e,e,18,78)
  for(const a of b.allies)if(distance(a,e)<78)wound(b,a,(trait==='chief'?85:54)*stage)
@@ -196,6 +202,8 @@ function progress(b:Battle,e:Enemy){
  const t=b.tick
  const block=e.uidBlock&&b.allies.find(a=>a.uid===e.uidBlock&&a.hp>0)
  if(block){
+  const source=b.towers[block.pad]?.def.key??'hero'
+  b.stats.output(source).blocked++
   if(--e.cd<=0){
    e.cd=k==='rage'?20:26;e.last=t
    const power=d.hit*(e.weak>t?.65:1)*(k==='rage'?2-e.hp/e.max:k==='plate'&&e.calls++===0?1.7:1)*(d.boss?1+e.phase*.18:1)

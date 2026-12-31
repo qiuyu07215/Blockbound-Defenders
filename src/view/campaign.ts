@@ -5,6 +5,7 @@ import {icon} from '../assets/icons'
 import {diamond,line,rect,scarlet,sea,type Ctx} from '../assets/ink'
 import {type Landscape,type Level} from '../data/types'
 import {lib,technologyLevels} from '../data/library'
+import {enemyHealth} from '../data/enemies'
 import {points} from '../data/levels'
 import {scoreKey,levelOpen,totalStars,cleared,type Profile} from '../core/save'
 import {label,panel,cream,gray,white} from './ui'
@@ -100,7 +101,7 @@ export function levelInfo(ui:Controls,p:Profile,go:(page:Screen)=>void,difficult
  keys.forEach((key,i)=>{
   const w=Math.min(37,Math.floor(230/keys.length))
   const e=lib.enemies.get(key)
-  enemyTile(ui,'intel-'+i,375+i*w,207,w,key,()=>intel(key),[e.name,e.desc,'生命 '+Math.round(e.hp*(1+l.index*.039)*(p.hard?1.29:1))])
+  enemyTile(ui,'intel-'+i,375+i*w,207,w,key,()=>intel(key),[e.name,e.desc,'生命 '+enemyHealth(e,l.index,p.hard)])
  })
  const picked=p.builds[p.active]
  label(g,30,273,'编队 '+(p.active+1),cream)

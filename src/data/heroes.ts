@@ -9,15 +9,15 @@ export const heroes:HeroDef[]=[
  spell('whirl','旋风斩','craftiverse:storm_blade',13,50,111,'回旋攻击并击退身边敌人',true),
  spell('citadel','不落之城','flag',38,105,176,'震荡敌群，友军获得 8 秒护盾')]},
  {key:'scout',look:'scout',name:'松羽',title:'林地游侠',hp:225,armor:.12,power:18,delay:15,range:103,speed:96,kind:'physical',desc:'移动快，远射飞行目标，布设陷阱。',skills:[
- spell('volley','散射','bow',8,48,68,'向目标区域射出箭雨'),
- spell('trap','绊索','web',13,46,28,'束缚地面 6 秒，每秒伤害一次'),
- spell('mark','鹰瞳','craftiverse:sky_lens',16,65,38,'揭露并使目标易伤 40%，持续 8 秒'),
- spell('falcon','猎隼突袭','feather',40,94,230,'无视防御，残血敌人承受双倍伤害')]},
+ spell('volley','散射','bow',9,45,45,'向目标区域射出箭雨'),
+ spell('trap','绊索','web',14,42,18,'束缚地面 6 秒，每秒伤害一次'),
+ spell('mark','鹰瞳','craftiverse:sky_lens',16,60,23,'揭露并使目标易伤 40%，持续 8 秒'),
+ spell('falcon','猎隼突袭','feather',43,87,230,'无视防御，残血敌人承受双倍伤害')]},
  {key:'mage',look:'mage',name:'琉灯',title:'元素术士',hp:190,armor:.08,power:35,delay:32,range:90,speed:73,kind:'magic',desc:'远程法术冻结敌人，快速转移阵地。',skills:[
- spell('ice','霜降','ice',12,51,36,'范围冻结 3 秒'),
+ spell('ice','霜降','ice',12,49,27,'范围冻结 3 秒'),
  spell('flash','闪烁','prism',9,42,63,'瞬移至目标并引爆周边'),
- spell('spark','火雨','flame',13,48,50,'持续 4 秒，每秒灼烧一次'),
- spell('storm','雷暴','spark',42,90,64,'连续 5 秒的范围雷暴和减速')]},
+ spell('spark','火雨','flame',14,45,34,'持续 4 秒，每秒灼烧一次'),
+ spell('storm','雷暴','spark',43,85,55,'连续 5 秒的范围雷暴和减速')]},
  {key:'smith',look:'smith',name:'铆钉',title:'机械工程师',hp:285,armor:.22,power:21,delay:20,range:84,speed:76,kind:'physical',desc:'部署炮台，加速塔群，协助机械网络。',skills:[
  spell('bomb','震爆弹','bomb',10,42,86,'造成区域伤害并击退'),
  spell('repair','焊接','vanilla:crafting_table',13,76,110,'修复友军并重启瘫痪的塔'),
