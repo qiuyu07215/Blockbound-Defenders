@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
 test('Pages 子目录缺少入口脚本时仍可下载，重试后进入主菜单', async ({ page, request, baseURL }) => {
@@ -28,27 +29,36 @@ test('Pages 子目录缺少入口脚本时仍可下载，重试后进入主菜�
   await expect(page.locator('#game canvas')).toBeVisible()
 })
 
-test('慢速加载可继续等待，首帧完成后移除提示', async ({ page }) => {
-  await page.clock.install()
-  let release!: () => void
-  const blocked = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route('**/phaser-*.js', async (route) => {
+for(const kind of ['js','css']){
+ test(kind+' 延迟时加载提示先绘制，游戏首帧完成后再移除', async ({page})=>{
+  let release!:()=>void
+  const blocked = new Promise<void>(resolve=>{release=resolve})
+  const glob=kind==='js'?'**/phaser-*.js':'**/*.css'
+  await page.route(glob,async route=>{
     await blocked
     await route.continue()
   })
-  await page.goto('/?inspect=1', { waitUntil: 'commit' })
-  await expect(page.locator('#loading')).toContainText('正在载入')
-  await page.screenshot({ path: 'test-results/startup.png' })
-  await page.clock.fastForward(8100)
-  await expect(page.locator('#loading')).toContainText('可以继续等候')
-  await expect(page.locator('#retry')).toBeVisible()
-  await expect(page.locator('#recovery a')).toHaveCount(0)
-  release()
-  await page.waitForFunction(() => window.readGame?.().screen === 'home')
+  const client=await page.context().newCDPSession(page)
+  try{
+   const request=page.waitForRequest(glob)
+   await page.goto('/?inspect=1',{waitUntil:'commit'})
+   await request
+   await expect(page.locator('#loading')).toContainText('正在载入')
+   // A node exists in the DOM before render-blocking styles finish. Check actual paint.
+   await expect.poll(()=>page.evaluate(()=>performance.getEntriesByName('first-contentful-paint').length)).toBeGreaterThan(0)
+   await expect(page.locator('#game canvas')).toHaveCount(0)
+   const shot=await client.send('Page.captureScreenshot',{format:'png'})
+   await writeFile('test-results/startup-'+kind+'.png',Buffer.from(shot.data,'base64'))
+   if(kind==='js'){
+    await expect(page.locator('#loading')).toContainText('可以继续等候',{timeout:10500})
+    await expect(page.locator('#retry')).toBeVisible()
+    await expect(page.locator('#recovery a')).toHaveCount(0)
+   }
+  }finally{release()}
+  await page.waitForFunction(()=>window.readGame?.().screen==='home')
   await expect(page.locator('#startup')).toHaveCount(0)
-})
+ })
+}
 
 for (const type of ['woff2', 'css']) {
   test(type + ' 不可用时提供重试，不留空画面', async ({ page }) => {

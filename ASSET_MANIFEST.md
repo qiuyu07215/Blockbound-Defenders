@@ -15,3 +15,6 @@
 本机 Java 版 1.20.6 仅作视觉参考。检查了基础材质的尺寸、色阶数量与整体明暗范围，未向工程复制游戏文件、贴图或模型。方块材质和建筑由 ink.ts、land.ts、towers.ts 绘制。生物使用 voxel.ts 与 units.ts 的几何和手绘像素面，icons.ts 分派物品键和界面操作，界面在 view/ui.ts。
 
 使用素材库原有的 35 项，项目另在 [blockbound 命名空间](https://github.com/qiuyu07215/Pixel-Art-Library/tree/e841c87ffabe8d59eb7446096352ee1552128573/assets/icons/blockbound) 贡献 25 个小图。公共调色板逐格绘制，源矩阵见 [blockbound.py](https://github.com/qiuyu07215/Pixel-Art-Library/blob/e841c87ffabe8d59eb7446096352ee1552128573/tools/art/blockbound.py)。按素材规范另用具有现代物品定义的本机稳定客户端 26.4.1 做形态对照和完全相同像素排查。只提交公开原创图。独立[原画复核页与图集](https://github.com/qiuyu07215/Pixel-Art-Library/tree/d6acee73a20a88eb1967644ab832dd502a90c705/collections/blockbound)含 753 格与十份图集。单位与塔楼 402 格，地标 180 格，地景 24 格，机关 14 格，英雄技能和塔攻击各 64 格，方块 5 格。独立 JavaScript 绘制源与 PNG 以素材库 MIT 许可同步。游戏继续使用上表所列固定版本的 70 张物品图标。
+## 首屏标志
+
+`src/assets/boot-logo.png` 是 `src/assets/vista.ts` 的 `logo` 在 336×100 透明画布上的原尺寸输出，与主菜单共用字形及着色。使用项目自带的 Fusion Pixel 字体和项目绘制的标志。浏览器会从页面内直接解码这张图片，无需等字体或引擎下载。

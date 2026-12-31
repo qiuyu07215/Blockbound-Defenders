@@ -18,7 +18,7 @@
         text-align: center;
         font:
           24px/1.5 'Fusion Pixel 12px Proportional SC',
-          monospace;
+          'Microsoft YaHei', sans-serif;
         overflow: auto;
       }
       #startup section {
@@ -43,8 +43,10 @@
       }
       #startup img {
         image-rendering: pixelated;
-        vertical-align: middle;
-        margin: 0 12px 4px 0;
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0 auto;
       }
       #startup p {
         margin: 16px 0 6px;
@@ -114,14 +116,7 @@
   <body>
     <div id="startup">
       <section>
-        <h1>
-          <img
-            src="./src/assets/icons/blockbound/16/verdant_shard.png"
-            width="48"
-            height="48"
-            alt=""
-          />方块守卫者
-        </h1>
+        <h1><img src="./src/assets/boot-logo.png?inline" width="336" height="100" alt="方块守卫者" /></h1>
         <p role="status" id="loading">正在载入战场和像素图集…</p>
         <div id="trail" aria-hidden="true"></div>
         <div id="recovery" hidden><button type="button" id="retry">重新加载</button></div>
