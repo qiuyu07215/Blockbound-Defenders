@@ -28,7 +28,8 @@ export function setup(level = 'meadow', hard = false, seed = 781): Config {
 }
 export type Command =
   | { op: 'build'; pad: number; key: string }
-  | { op: 'sell' | 'upgrade' | 'target'; pad: number }
+  | { op: 'sell' | 'upgrade'; pad: number }
+  | { op: 'target'; pad: number; priority?: number }
   | { op: 'branch'; pad: number; index: number }
   | { op: 'wave' }
   | { op: 'move'; x: number; y: number }

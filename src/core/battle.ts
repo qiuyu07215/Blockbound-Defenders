@@ -9,7 +9,7 @@ import {
   type EnemyDef,
   targetNames,
 } from '../data/types'
-import { towerStats, skillPrice, isGuard } from '../data/towers'
+import { towerStats, skillPrice, isGuard, targetCount } from '../data/towers'
 import { type Point, xy, distance, clamp, random } from './math'
 import { Route, snap } from './path'
 import {
@@ -214,7 +214,14 @@ export class Battle {
     }
     if (!t) return false
     if (c.op === 'target') {
-      t.target = (t.target + 1) % targetNames.length
+      // Old recordings used a five-state cycle on every tower. Preserve those
+      // inputs exactly. New buttons specify a priority the tower can use.
+      if (c.priority === undefined) t.target = (t.target + 1) % targetNames.length
+      else {
+        if (!Number.isInteger(c.priority) || c.priority < 0 || c.priority >= targetCount(t.def))
+          return false
+        t.target = c.priority
+      }
       return true
     }
     if (c.op === 'rally') {

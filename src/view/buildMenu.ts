@@ -4,9 +4,18 @@ import { clamp } from '../core/math'
 import { TICKS, kindNames } from '../data/types'
 import { icon } from '../assets/icons'
 import { isGuard } from '../data/towers'
+import { lib } from '../data/library'
 import { rect } from '../assets/ink'
 import type { Controls } from './controls'
 import { cream, gray, label, mint, panel, sky, white } from './ui'
+
+export function airDefense(b: Battle) {
+  const antiAir = b.towers.filter((t) => t?.def.roles.includes('对空'))
+  if (antiAir.some((t) => t?.target === 4)) return { text: '已设飞行优先', color: mint }
+  if (antiAir.length) return { text: '可切换飞行优先', color: cream }
+  const carried = b.config.loadout.some((key) => lib.towers.get(key).roles.includes('对空'))
+  return { text: carried ? '尽快补对空塔' : '留好英雄技能', color: '#ffad76' }
+}
 
 export function buildSelection(id: string) {
   const match = /^build-(?:row-)?([0-4])$/.exec(id)

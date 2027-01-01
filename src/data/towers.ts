@@ -1,3 +1,4 @@
+import { targetNames } from './types'
 import type { Branch, Kind, Mechanism, Role, TowerDef, Upgrade } from './types'
 function skill(
   name: string,
@@ -304,6 +305,9 @@ export const towers = [
   ),
 ]
 export const initialLoadout = ['bow', 'forge', 'rune', 'frost', 'red']
+// The last priority is reserved for towers that can actually shoot flyers.
+export const targetCount = (def: TowerDef) =>
+  def.roles.includes('对空') ? targetNames.length : targetNames.length - 1
 export const isGuard = (def: TowerDef) => def.roles.includes('阻挡')
 export function towerStats(def: TowerDef, level: number, ranks: number[]) {
   const bonus = (type: Upgrade) =>

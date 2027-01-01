@@ -16,9 +16,9 @@ import {
   type Tower,
 } from '../core/state'
 import { lib } from '../data/library'
-import { buildMenu, buildOptions, buildSelection } from './buildMenu'
+import { airDefense, buildMenu, buildOptions, buildSelection } from './buildMenu'
 import { kindNames, targetNames } from '../data/types'
-import { isGuard, skillPrice, towerStats } from '../data/towers'
+import { isGuard, skillPrice, towerStats, targetCount } from '../data/towers'
 import { unit } from '../assets/units'
 import { icon } from '../assets/icons'
 import { diamond, line, rect, type Ctx } from '../assets/ink'
@@ -432,17 +432,23 @@ export class Encounter {
           false,
           n,
         )
-      else
+      else {
+        const count = targetCount(t.def)
+        // A ground-only tower in a legacy replay can have the old air priority.
+        // In combat that mode orders ground targets by distance to the exit.
+        const current = t.target < count ? t.target : 0
+        const next = (current + 1) % count
         action(
           'target',
           n - 2,
           'target',
-          targetNames[t.target],
-          ['索敌 · ' + targetNames[t.target], '切换为' + targetNames[(t.target + 1) % 5]],
-          () => this.cmd({ op: 'target', pad }),
+          targetNames[current],
+          ['索敌 · ' + targetNames[current], '切换为' + targetNames[next]],
+          () => this.cmd({ op: 'target', pad, priority: next }),
           false,
           n,
         )
+      }
       this.summary(t)
     }
     ui.button('cancel', cx - 10, cy - 10, 21, 21, '', () => this.cancel(), false, ['收起'], 'close')
@@ -614,16 +620,16 @@ export class Encounter {
         const air = next.groups
           .filter((group) => lib.enemies.get(group.enemy).air)
           .reduce((n, group) => n + group.count, 0)
-        const aa = b.towers.some((t) => t?.def.roles.includes('对空'))
-        const text = air
-          ? '下波飞行 ×' + air + (aa ? ' · 可切换飞行优先' : ' · 尽快补对空塔')
+        const advice = air ? airDefense(b) : undefined
+        const text = advice
+          ? '下波飞行 ×' + air + ' · ' + advice.text
           : b.wave === 2
             ? '下波野猪护甲高 · 用法术迎击'
             : ''
         if (text) {
           panel(g, 192, 6, 250, 27, 'dark')
           icon(g, 208, 19, air ? 'bow' : 'rune')
-          label(g, 329, 19, text, air && !aa ? '#ffad76' : cream, 'center')
+          label(g, 329, 19, text, advice?.color ?? cream, 'center')
         }
       }
     } else label(g, 500, 18, '战斗回放', sky, 'center')
