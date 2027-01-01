@@ -6,491 +6,361 @@
       "id": "wood",
       "key": "vanilla:oak_log",
       "kind": "block",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "plank",
       "key": "vanilla:oak_planks",
       "kind": "block",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "stone",
       "key": "vanilla:cobblestone",
       "kind": "block",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "ore",
       "key": "vanilla:iron_ore",
       "kind": "block",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "brick",
       "key": "vanilla:stone_bricks",
       "kind": "block",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "bench",
       "key": "vanilla:crafting_table",
       "kind": "utility",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "kiln",
       "key": "vanilla:furnace",
       "kind": "utility",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "smelt",
       "key": "vanilla:blast_furnace",
       "kind": "utility",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "iron",
       "key": "vanilla:iron_ingot",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "dust",
       "key": "vanilla:redstone",
       "kind": "mineral",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "crystal",
       "key": "vanilla:quartz",
       "kind": "mineral",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "ironPick",
       "key": "vanilla:iron_pickaxe",
       "kind": "tool",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "gear",
       "key": "craftiverse:gear",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "circuit",
       "key": "craftiverse:circuit",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "star",
       "key": "craftiverse:star_core",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "module",
       "key": "create:precision_mechanism",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "wheel",
       "key": "create:water_wheel",
       "kind": "machine",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "cpu",
       "key": "ae2:crafting_unit",
       "kind": "machine",
-      "sizes": [
-        16,
-        32
-      ]
+      "sizes": [16, 32]
     },
     {
       "id": "cell",
       "key": "thermal:energy_cell",
       "kind": "emblem",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "fang",
       "key": "calamity:mandible",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "sigil",
       "key": "calamity:desert_pendant",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "pearl",
       "key": "calamity:ocean_prism",
       "kind": "mineral",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "tide",
       "key": "calamity:tide_charm",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "heart",
       "key": "calamity:lava_heart",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "scale",
       "key": "iceandfire:dragon_scales",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "steel",
       "key": "iceandfire:dragonsteel",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "gemPick",
       "key": "vanilla:diamond_pickaxe",
       "kind": "tool",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "rotor",
       "key": "craftiverse:rotor",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "sword",
       "key": "vanilla:iron_sword",
       "kind": "tool",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "shield",
       "key": "craftiverse:kite_shield",
       "kind": "tool",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "blade",
       "key": "craftiverse:storm_blade",
       "kind": "tool",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "echo",
       "key": "craftiverse:cinder_echo",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "lens",
       "key": "craftiverse:sky_lens",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "chime",
       "key": "craftiverse:ancient_chime",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "plume",
       "key": "craftiverse:gale_plume",
       "kind": "material",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbHeart",
       "key": "blockbound:gate_life",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbGem",
       "key": "blockbound:verdant_shard",
       "kind": "mineral",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbFlag",
       "key": "blockbound:wave_standard",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbStar",
       "key": "blockbound:merit_star",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbBow",
       "key": "blockbound:field_bow",
       "kind": "tool",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbBolt",
       "key": "blockbound:siege_bolt",
       "kind": "tool",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbOre",
       "key": "blockbound:rift_stone",
       "kind": "mineral",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbFlame",
       "key": "blockbound:magma_flare",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbRune",
       "key": "blockbound:echo_rune",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbIce",
       "key": "blockbound:rime_crystal",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbRed",
       "key": "blockbound:flux_cell",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbPrism",
       "key": "blockbound:levity_prism",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbAnvil",
       "key": "blockbound:forge_anvil",
       "kind": "tool",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbTarget",
       "key": "blockbound:focus_mark",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbSpark",
       "key": "blockbound:arc_flash",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbWind",
       "key": "blockbound:tail_wind",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbPotion",
       "key": "blockbound:briar_flask",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbWeb",
       "key": "blockbound:trap_silk",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbCrack",
       "key": "blockbound:split_slab",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbCap",
       "key": "blockbound:blast_cap",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbSun",
       "key": "blockbound:beacon_sun",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbBomb",
       "key": "blockbound:blast_charge",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbSell",
       "key": "blockbound:salvage_purse",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbBook",
       "key": "blockbound:field_guide",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     },
     {
       "id": "bbLock",
       "key": "blockbound:brass_lock",
       "kind": "utility",
-      "sizes": [
-        16
-      ]
+      "sizes": [16]
     }
   ],
   "blobs": {

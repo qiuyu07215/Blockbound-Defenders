@@ -67,7 +67,9 @@ class World extends Phaser.Scene {
 Promise.all([
   Art.prepare(),
   // Keep the document's loading panel paintable even if the stylesheet is slow.
-  import('./style.css').then(() => document.fonts.load('12px "Fusion Pixel 12px Proportional SC"', '方块守卫者')),
+  import('./style.css').then(() =>
+    document.fonts.load('12px "Fusion Pixel 12px Proportional SC"', '方块守卫者'),
+  ),
 ]).then(([, faces]) => {
   if (!faces.length) throw new Error('游戏样式表未载入')
   new Phaser.Game({
