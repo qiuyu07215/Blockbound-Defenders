@@ -1,6 +1,6 @@
 # 方块守卫者开发路线
 
-阶段按依赖推进。每步保留真实验证证据，状态见 PROGRESS.md。项目原始要求及验收清单在 AGENTS.md。
+P00 至 P13 已完成本版验收。运行与下载见 [README](README.md)，阶段记录见 [PROGRESS](PROGRESS.md)，验证范围见 [TESTING](TESTING.md)。项目原始要求及验收清单保留在 [AGENTS.md](AGENTS.md)。
 
 | 阶段 | 验收目标 |
 |---|---|
