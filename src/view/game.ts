@@ -41,7 +41,7 @@ export class Game{
  constructor(g:Ctx){
   this.ui=new Controls(g)
   this.mixer=new Mixer(()=>this.book.data.options,s=>this.ui.notify(s))
-  this.ui.sound=type=>this.mixer.play(type)
+  this.ui.sound=(type,x)=>this.mixer.play(type,x)
   this.settings=new Settings(this.book,()=>{
     if(this.growth.p!==this.book.data){
       this.growth=new Growth(this.book.data,this.save)
@@ -117,7 +117,7 @@ export class Game{
    this.stack=['home','campaign','level']
    this.moveTo('battle')
    if(!replay){
-    p.level=config.level;p.hard=config.hard
+    p.level=level.key;p.hard=config.hard
     if(pending)run.planning=run.b.wave>0
     this.checkpoint(true)
    }
@@ -194,6 +194,7 @@ export class Game{
   const e=this.battle,b=e?.b,p=this.book.data
   return {
     screen:this.screen==='battle'?e!.screen:this.screen,regions:this.ui.regions.map(({id,x,y,w,h,disabled})=>({id,x,y,w,h,disabled})),
+    buildOptions:e?.options??[],hover:this.ui.hover,cues:{...this.mixer.played},
     tick:b?.tick??0,phase:b?.phase??'',hp:b?.hp??0,coins:b?.coins??0,wave:b?.wave??0,speed:e?.clock.speed??1,
     network:b?.towers.map(t=>t?.network??0)??[],sites:b?.sites.map((s,i)=>({kind:s.def.kind,on:s.on,status:b.siteStatus(i),remaining:s.remaining}))??[],
     pads:b?.towers.map(t=>t&&[t.def.key,t.lv,t.target,...t.ranks])??[],

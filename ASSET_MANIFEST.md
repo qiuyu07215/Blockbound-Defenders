@@ -8,7 +8,7 @@
 | Phaser | npm phaser 3.90.0 | MIT，public/licenses/Phaser.txt |
 | 60 项图标，共 70 张 16 或 32 像素 PNG | [注册表与原始 Git 对象校验值](src/assets/pixel-library.json)，源自 Pixel-Art-Library 的 icon-registry.js 和 icon-pngs.js，逐张校对 Git 树 | 2026 Craftiverse contributors，MIT，见 public/licenses/Pixel-Art-Library.txt |
 | 棱门晨哨 | 通过 Sound 生成的原创 64 秒器乐，调整响度和末尾交叉淡化，运行时循环起点为第 10 又 2/3 秒 | 作品内使用 public/watch.mp3，未向美术库分发 |
-| 界面、击杀、建造与战斗提示 | src/view/audio.ts，实时 Web Audio 合成 | 项目原创 |
+| 建造、升级、射击、护甲命中、出兵等 20 类音效 | src/view/sounds.ts 分层合成，src/view/audio.ts 用 Web Audio 播放 | 项目原创 |
 
 图标使用原有命名空间。科技、附魔、技能、手册、机关等共用 src/assets/library.ts 的 Art.sprite 和 Art.icon。先匹配大于或等于目标的最小尺寸，缺失资源报出键名。可在 art.html 的素材库查看[尺寸对照](docs/screenshots/pixel-library.png)。
 

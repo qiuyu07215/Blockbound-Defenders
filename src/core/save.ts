@@ -1,4 +1,4 @@
-import {lib,technologyLevels} from '../data/library'
+import {id,lib,technologyLevels} from '../data/library'
 import {heroSkillCost,techCost} from '../data/heroes'
 import {initialLoadout} from '../data/towers'
 import {clamp} from './math'
@@ -88,7 +88,7 @@ export function configFor(p:Profile):Config{
 }
 export function settle(p:Profile,b:Battle){
  if(!b.ended)return ''
- const key=scoreKey(b.config.level,b.config.hard)
+ const key=scoreKey(b.level.key,b.config.hard)
  const before=p.stars[key]??0
  p.last=b.snapshot();p.pending=undefined
  if(!b.stars)return '可在战前调整编队与英雄技能'
@@ -101,7 +101,7 @@ export function settle(p:Profile,b:Battle){
 const integer=(v:unknown,cap:number)=>typeof v==='number'&&Number.isInteger(v)?clamp(v,0,cap):0
 const dict=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'?v as Record<string,unknown>:{}
 export function restore(record:Replay,visuals=false){
- if(![1,2].includes(record.version)||!Array.isArray(record.events)||!Number.isSafeInteger(record.end)||record.end<0||record.end>60000||record.events.length>30000)throw Error('回放格式不兼容')
+ if(![1,2,3].includes(record.version)||!Array.isArray(record.events)||!Number.isSafeInteger(record.end)||record.end<0||record.end>60000||record.events.length>30000)throw Error('回放格式不兼容')
  const play=new Playback(record,visuals)
  play.advanceTo(record.end)
  if(play.battle.phase!==record.result||play.battle.tick!==record.end||play.cursor!==record.events.length)throw Error('战斗记录失效')
@@ -111,16 +111,23 @@ export function migrate(raw:unknown,notice?:(message:string)=>void):Profile{
  const data=dict(raw)
  if(![1,2,3].includes(Number(data.version)))throw Error('存档版本无法识别')
  const p=fresh()
- const stars=dict(data.stars??data.scores)
+ const source=data.stars??data.scores
+ if(!source||typeof source!=='object'||Array.isArray(source))throw Error('缺少战役进度')
+ const stars=dict(source)
+ const scores=Object.values(stars)
+ if(scores.length&&!scores.some(n=>Number.isInteger(n)))throw Error('无法读取星辉')
+ // Both shortened base IDs and fully-qualified pack IDs may appear in an export.
+ // Persist the catalog's own key so progress, training and menu selection agree.
+ const value=(values:Record<string,unknown>,key:string)=>values[key]??values[id(key)]
  for(const l of lib.levels.all){
   for(const hard of [false,true]){
-    const key=scoreKey(l.key,hard),n=integer(stars[key],3)
+    const key=scoreKey(l.key,hard),n=integer(value(stars,key),3)
     if(n&&levelOpen(p,l.index))p.stars[key]=n
   }
  }
- if(typeof data.hero==='string'&&lib.heroes.has(data.hero))p.hero=data.hero
- if(typeof data.gear==='string'&&lib.gear.has(data.gear)&&lib.gear.get(data.gear).unlock<=cleared(p))p.gear=data.gear
- if(typeof data.level==='string'&&lib.levels.has(data.level)&&levelOpen(p,lib.levels.get(data.level).index))p.level=data.level
+ if(typeof data.hero==='string'&&lib.heroes.has(data.hero))p.hero=lib.heroes.get(data.hero).key
+ if(typeof data.gear==='string'&&lib.gear.has(data.gear)&&lib.gear.get(data.gear).unlock<=cleared(p))p.gear=lib.gear.get(data.gear).key
+ if(typeof data.level==='string'&&lib.levels.has(data.level)&&levelOpen(p,lib.levels.get(data.level).index))p.level=lib.levels.get(data.level).key
  p.hard=data.hard===true
  const builds=Array.isArray(data.builds)?data.builds:[data.loadout]
  p.builds=p.builds.map((def,i)=>{
@@ -130,11 +137,11 @@ export function migrate(raw:unknown,notice?:(message:string)=>void):Profile{
  })
  p.active=integer(data.active,2)
  for(const t of lib.tech.all){
-   const rank=integer(dict(data.tech)[t.key],3)
+   const rank=integer(value(dict(data.tech),t.key),3)
    for(let i=0;i<rank;i++)research(p,t.key)
  }
  for(const h of lib.heroes.all){
-  const v=dict(data.training)[h.key]
+  const v=value(dict(data.training),h.key)
   if(Array.isArray(v)){
     const ranks=[0,1,2,3].map(i=>integer(v[i],3))
     p.training[h.key]=ranks
@@ -179,7 +186,7 @@ export class SaveBook{
      const raw=JSON.parse(s)
      if(Number(raw?.version)>3){this.writeProtected.add(slot);throw Error('存档来自新版')}
      const profile=migrate(raw,warning=>{if(loading)this.warning=warning})
-     if(bad){this.badPrimary.add(slot);this.warning='主存档损坏，已从备份恢复'}
+     if(bad&&loading){this.badPrimary.add(slot);this.warning='主存档损坏，已从备份恢复'}
      return profile
     }catch{bad=true}
    }
@@ -193,12 +200,27 @@ export class SaveBook{
     const original=this.storage.getItem(this.prefix+'slot.'+slot)
     const data=this.read(slot,true)
     if(this.writeProtected.has(slot))throw Error('槽位已受保护')
-    this.storage.setItem(this.prefix+'active',String(slot))
+    // Opening the active slot is read-only, even when storage has no free space.
+    if(slot!==this.slot)this.storage.setItem(this.prefix+'active',String(slot))
     this.slot=slot;this.data=data;this.original=original
     return true
    }catch{this.warning='读档失败，原始记录已保留';return false}
  }
- save(){
+ previous():Profile|undefined{
+   if(this.writeProtected.has(this.slot)||this.badPrimary.has(this.slot))return
+   try{
+    const text=this.storage.getItem(this.prefix+'slot.'+this.slot+'.backup')
+    if(text&&text!==this.original)return migrate(JSON.parse(text))
+   }catch{/* Never offer a corrupt or newer backup for replacement. */}
+ }
+ replace(profile:Profile){
+  const current=this.data
+  this.data=profile
+  if(this.save(true))return true
+  this.data=current
+  return false
+ }
+ save(requireBackup=false){
   if(this.writeProtected.has(this.slot)){this.warning='存档已受保护，请使用其他槽位';return false}
   const key=this.prefix+'slot.'+this.slot
   try{
@@ -211,7 +233,10 @@ export class SaveBook{
    }
    if(previous===next)return true
    if(previous&&!this.badPrimary.has(this.slot)){
-    try{const old=JSON.parse(previous);if(old?.version)this.storage.setItem(key+'.backup',previous)}catch{/* Keep the last readable backup. */}
+    try{this.storage.setItem(key+'.backup',previous)}
+    catch{
+     if(requireBackup){this.warning='无法备份，未覆盖当前进度。请先导出存档。';return false}
+    }
    }
    this.storage.setItem(key,next)
    if(this.storage.getItem(key)!==next)throw Error()

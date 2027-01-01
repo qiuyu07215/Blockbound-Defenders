@@ -7,10 +7,12 @@ import type {Controls} from './controls'
 
 export class Settings{
  private summaries?:string[]
+ private backup?:Profile
  private replace?:{message:string;profile:Profile;slot:number}
  constructor(readonly book:SaveBook,readonly update:()=>void){}
  reset(){
   this.summaries=undefined
+  this.backup=undefined
   this.replace=undefined
  }
  paint(ui:Controls,back:()=>void,slots?:()=>void){
@@ -77,6 +79,7 @@ export class Settings{
   const {g}=ui,b=this.book
   title(ui,'存档与回放',back,'本机 · 三个槽位')
   if(!this.summaries){
+   this.backup=b.previous()
    this.summaries=[0,1,2].map(i=>{
     try{
      const p=i===b.slot?b.data:b.read(i)
@@ -94,11 +97,16 @@ export class Settings{
     else ui.notify(b.warning)
    },b.slot===i)
   })
-  ui.button('export',27,229,144,34,'导出存档',()=>this.export(),false,undefined,'down')
-  ui.button('import',175,229,144,34,'导入存档',()=>this.import(ui),false,undefined,'up')
-  ui.button('last',323,229,144,34,'上次回放',replay,!b.data.last,undefined,'play')
-  ui.button('clear',471,229,141,34,'清空当前',()=>{this.replace={slot:b.slot,profile:fresh(),message:'清空当前槽位的全部战役进度？'}},false,undefined,'close')
-  words(g,b.warning||'导出包含当前槽位的进度、编队、设置、最近回放与续战记录。导入前会要求确认。回放不会重复结算。',31,285,573,gray,19)
+  ui.button('export',27,229,113,34,'导出存档',()=>this.export(),false,undefined,'down')
+  ui.button('import',145,229,113,34,'导入存档',()=>this.import(ui),false,undefined,'up')
+  ui.button('last',263,229,113,34,'上次回放',replay,!b.data.last,undefined,'play')
+  const old=this.backup
+  const summary=old?cleared(old)+' 关 · '+totalStars(old)+' 星辉 · '+lib.heroes.get(old.hero).name+(old.pending?' · 含续战':''):''
+  ui.button('previous-save',381,229,113,34,'恢复备份',()=>{
+    if(old)this.replace={slot:b.slot,profile:old,message:'恢复上一份进度？  '+summary}
+  },!old,old?['上一次写入前的进度',summary,'确认后覆盖当前槽位']:['没有可恢复的上一份进度'],'back')
+  ui.button('clear',499,229,113,34,'清空当前',()=>{this.replace={slot:b.slot,profile:fresh(),message:'清空当前槽位的全部战役进度？'}},false,undefined,'close')
+  words(g,b.warning||'导出含编队、设置、回放和续战。恢复备份可退回上一次写入前的进度，后续保存会更新备份。导入、恢复和清空都需确认。',31,285,573,gray,19)
   if(this.replace){
    const plan=this.replace
    rect(g,0,0,640,360,'#100c16ce')
@@ -108,9 +116,7 @@ export class Settings{
    label(g,320,168,plan.message,white,'center')
    ui.button('cancel-replace',132,194,184,32,'取消',()=>this.replace=undefined,false,undefined,undefined,true)
    ui.button('accept-replace',322,194,185,32,'确定覆盖',()=>{
-    const current=b.data
-    b.data=plan.profile
-    if(!b.save()){b.data=current;ui.notify(b.warning)}
+    if(!b.replace(plan.profile))ui.notify(b.warning)
     else{this.update();ui.notify('存档已更新')}
     this.reset()
    })

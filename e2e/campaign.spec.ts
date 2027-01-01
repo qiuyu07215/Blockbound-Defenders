@@ -43,8 +43,9 @@ test('从战役图实际走遍 22 个关卡，检查所有塔位、机关和边�
    const nearEdge=l.pads.map(([x,y],i)=>({i,d:Math.min(x,640-x,y-33,318-y)})).sort((a,b)=>a.d-b.d)[0]
    await p.click('pad-'+nearEdge.i)
    const ring=(await p.read()).regions
-   expect(ring.filter(v=>v.id.startsWith('build-'))).toHaveLength(5)
-   reach(ring,/^(build-|cancel)/,l.key,issues)
+   expect(ring.filter(v=>/^build-\d$/.test(v.id))).toHaveLength(5)
+   expect(ring.filter(v=>v.id.startsWith('build-row-'))).toHaveLength(5)
+   reach(ring,/^(build-(?:row-)?\d|cancel)/,l.key,issues)
    await p.click('cancel')
    for(const [i] of l.sites.entries()){
      await p.click('site-'+i)

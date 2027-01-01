@@ -18,6 +18,7 @@
     "art:check": "tsx scripts/art-check.ts",
     "balance": "tsx scripts/balance.ts",
     "compare": "tsx scripts/compare.ts",
+    "balance:opening": "tsx scripts/check-opening.ts",
     "balance:full": "npm run balance && npm run compare && tsx scripts/report.ts",
     "format": "prettier --write src tests e2e scripts *.ts *.html",
     "check": "prettier --check src tests e2e scripts *.ts *.html"

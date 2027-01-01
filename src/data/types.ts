@@ -28,7 +28,7 @@ export interface SiteDef{kind:SiteKind;pos:Pair;route?:number;via?:Pair[]}
 export interface Group{enemy:string;count:number;gap:number;route:number;at:number}
 export interface Wave extends Named{groups:Group[];bonus:number}
 export interface Level extends Named,Landscape {
- chapter:number;index:number;intro:string;coins:number;waves:Wave[];sites:SiteDef[];landmark:string;landPos:Pair;spawn:Pair
+ chapter:number;index:number;intro:string;coins:number;lootPercent?:number;waves:Wave[];sites:SiteDef[];landmark:string;landPos:Pair;spawn:Pair
 }
 export interface Pack{
  namespace:string;title:string;version:string

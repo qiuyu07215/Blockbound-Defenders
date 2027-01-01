@@ -1,4 +1,5 @@
-import {enemyHealth} from '../data/enemies'
+import {originalLevel} from '../data/levels'
+import {enemyHealth,enemyBounty} from '../data/enemies'
 import {lib,technologyLevels} from '../data/library'
 import {TICKS,type Level,type HeroDef,type TowerDef,type EnemyDef,targetNames} from '../data/types'
 import {towerStats,skillPrice,isGuard} from '../data/towers'
@@ -32,6 +33,7 @@ export class Battle{
  fields:Field[]=[]
  private queue:{tick:number;key:string;path:number}[]=[]
  private serial=0
+ private previews=new Map<string,Tower>()
  phase:Phase='ready'
  hp:number
  coins:number
@@ -41,10 +43,11 @@ export class Battle{
  phaseStart=0
  private wavePaid=true
  private fork=new Map<number,number>()
- constructor(config:Config,visuals=true){
+ constructor(config:Config,visuals=true,readonly revision:2|3=3){
   const c=this.config=structuredClone(config)
   this.visuals=visuals
-  this.level=lib.levels.get(c.level)
+  const stage=lib.levels.get(c.level)
+  this.level=revision===2?originalLevel(stage):stage
   this.techLevels=technologyLevels(c.tech)
   this.charm=lib.gear.get(c.gear).effect
   this.heroDef=lib.heroes.get(c.hero)
@@ -73,7 +76,7 @@ export class Battle{
  get queued(){return this.queue.length}
  get stars(){return this.phase!=='win'?0:this.hp===this.maxHp?3:this.hp>=this.maxHp*.55?2:1}
  get refundRate(){return this.phase==='ready'?1:.68+this.tech('salvage')*.06}
- snapshot():Replay{return structuredClone({config:this.config,events:this.events,end:this.tick,result:this.phase,version:2})}
+ snapshot():Replay{return structuredClone({config:this.config,events:this.events,end:this.tick,result:this.phase,version:this.revision})}
  effect(kind:string,a:Point,b:Point=a,life=9,size=8,text?:string){
   if(!this.visuals)return
   if(kind==='sell'||kind==='build'){
@@ -161,10 +164,26 @@ export class Battle{
   this.effect('build',t,t,14,20)
   return true
  }
- private build(pad:number,def:TowerDef){
+ // A quote uses the same base stats and wiring as a paid tower. Never allocate
+ // an actor id, advance the RNG or mutate the active network just to draw a menu.
+ private blueprint(pad:number,def:TowerDef,uid:number):Tower{
   const p=xy(...this.level.pads[pad]),q=snap(this.routes,p)
-  const t:Tower={...p,pad,uid:++this.serial,def,lv:1,ranks:[0,0],spent:def.cost[0],stats:towerStats(def,1,[0,0]),
+  return {...p,pad,uid,def,lv:1,ranks:[0,0],spent:def.cost[0],stats:towerStats(def,1,[0,0]),
    cd:0,target:0,aim:0,powerUp:0,shots:0,last:-99,rally:xy(q.x,q.y),links:[],network:0,aura:0,jam:0,slow:0,curse:0,buff:0,surge:0}
+ }
+ previewTower(pad:number,key:string){
+  if(this.towers[pad]!==null||!this.config.loadout.includes(key))throw Error('无效的建造预览')
+  const cacheKey=pad+'/'+key
+  const cached=this.previews.get(cacheKey)
+  if(cached)return cached
+  const t=this.blueprint(pad,lib.towers.get(key),0)
+  const other=this.towers.flatMap(a=>a?[{...a}]:[])
+  this.wire([...other,t])
+  this.previews.set(cacheKey,t)
+  return t
+ }
+ private build(pad:number,def:TowerDef){
+  const t=this.blueprint(pad,def,++this.serial)
   this.towers[pad]=t
   this.syncGuard(t)
   this.network()
@@ -198,7 +217,10 @@ export class Battle{
   return distance(a,t)<=(this.relayFor(a)||this.relayFor(t)?boostedRadius:linkRadius)
  }
  network(){
-  const list=this.towers.filter((t):t is Tower=>!!t)
+  this.previews.clear()
+  this.wire(this.towers.filter((t):t is Tower=>!!t))
+ }
+ private wire(list:Tower[]){
   const machines=list.filter(t=>t.def.roles.includes('联动')&&t.jam<=this.tick)
   const coverage=(t:Tower)=>this.relayFor(t)
   for(const t of list){
@@ -213,7 +235,7 @@ export class Battle{
    if(visited.has(start.pad))continue
    const batch=[start]
    visited.add(start.pad)
-   for(const t of batch)for(const i of t.links)if(!visited.has(i)){batch.push(this.towers[i]!);visited.add(i)}
+   for(const t of batch)for(const i of t.links)if(!visited.has(i)){batch.push(machines.find(m=>m.pad===i)!);visited.add(i)}
    const source=batch.some(t=>coverage(t)||t.def.style==='beacon'||t.def.style==='red')
    const count=new Set(batch.map(t=>t.def.style)).size
    for(const t of batch)t.network=(batch.length>=2||coverage(t))?(source?(count>=2?3:2):1):0
@@ -282,6 +304,7 @@ export class Battle{
  }
  spawn(def:EnemyDef,path:number,s=0,child=false){
   const route=this.routes[path]
+  if(this.level.lootPercent!==undefined)def={...def,loot:enemyBounty(def,this.level)}
   const max=enemyHealth(def,this.level.index,this.config.hard,child)
   const e:Enemy={
     ...route.at(s),path,s,remaining:route.length-s,uid:++this.serial,def,age:0,hp:max,max,barrier:def.trait==='shield'?Math.round(max*.45):0,
@@ -330,7 +353,7 @@ export class Playback{
  readonly battle:Battle
  cursor=0
  constructor(readonly record:Replay,visuals=true){
-  this.battle=new Battle(record.config,visuals)
+  this.battle=new Battle(record.config,visuals,record.version===2?2:3)
   this.feed()
  }
  private feed(){

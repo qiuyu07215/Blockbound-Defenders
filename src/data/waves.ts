@@ -11,13 +11,23 @@ export function waves(prefix:string,lines:string[]):Wave[]{
   })
  }))
 }
-export const meadowWaves=waves('meadow',[
+// Keep the original opening intact for version 2 saves and replays.
+export const originalMeadowWaves=waves('meadow',[
  'mush:7:34',
  'runner:6:33 mush:6:20:0:88',
  'tusk:2:105 runner:9:23:0:25',
  'mush:10:21 tusk:3:75:0:20 runner:5:23:0:162',
  'tusk:4:76 runner:12:20:0:24 mush:8:15:0:78'
 ])
+// Let the player fund a counter before the first flyers arrive. The last
+// wave still pays bounties, but there is no reason to hand out a final stipend.
+export const meadowWaves=waves('meadow',[
+ 'mush:7:34',
+ 'runner:6:33 mush:6:20:0:88',
+ 'tusk:3:80 runner:8:24:0:28',
+ 'runner:7:19:0:48 tusk:4:65:0:5 wing:3:42:0:75 mush:4:22',
+ 'tusk:6:49 runner:9:17:0:43 wing:6:29:0:86 mush:3:18:0:81'
+]).map((w,i)=>({...w,bonus:[32,38,48,30,0][i]}))
 export const pineWaves=waves('pine',[
  'runner:8:30 mush:6:28:0:45',
  'tusk:3:112 wolf:6:28:0:75',

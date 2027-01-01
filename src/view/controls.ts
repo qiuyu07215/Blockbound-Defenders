@@ -1,3 +1,4 @@
+import type {Cue} from './sounds'
 import type {Ctx} from '../assets/ink'
 import {icon} from '../assets/icons'
 import {cream,gray,label,panel,slot,tip,white,textWidth} from './ui'
@@ -14,7 +15,7 @@ export class Controls{
  avoid?:{x:number;y:number}
  toast=''
  until=0
- sound:(type:string)=>void=()=>{}
+ sound:(type:Cue,x?:number)=>void=()=>{}
  constructor(public g:Ctx){}
  start(time:number){
   this.regions=[];this.hint=undefined;this.avoid=undefined;this.time=time
@@ -51,8 +52,8 @@ export class Controls{
   }
   if(text)label(this.g,cx+(img?8:0),cy,text,disabled?gray:hot||on?cream:white,'center')
  }
- tile(id:string,x:number,y:number,size:number,img:string,action:()=>void,hint?:string[],disabled=false,on=false){
-  const {hot,held}=this.register(id,x-size/2,y-size/2,size,size,action,disabled,hint)
+ tile(id:string,x:number,y:number,size:number,img:string,action:()=>void,hint?:string[],disabled=false,on=false,caption=0){
+  const {hot,held}=this.register(id,x-size/2,y-size/2,size,size+caption,action,disabled,hint)
   const z=held&&hot?1:0
   slot(this.g,x,y,size,on||hot)
   if(disabled)this.g.globalAlpha=.42

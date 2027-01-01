@@ -1,4 +1,4 @@
-import type {EnemyDef,Trait} from './types'
+import type {EnemyDef,Trait,Level} from './types'
 function foe(key:string,name:string,trait:Trait,desc:string,hp:number,speed:number,armor:number,resist:number,cc:number,hit:number,loot:number,loss=1,air=false,boss=false):EnemyDef{
  return {key,look:key,name,trait,desc,hp,speed,armor,resist,cc,hit,loot,loss,air,boss}
 }
@@ -32,6 +32,9 @@ export const enemies=[
  foe('foundry','熔炉巨像','ash','三阶段。熔爆震击，获得熔壳并释放焰翼蝠。',7320,11,.48,.22,.78,60,220,20,false,true),
  foe('regent','裂隙王座','rift','三阶段。扭曲空间，召唤折光鳐并向前跃迁。',10240,12,.39,.39,.82,65,320,20,false,true)
 ]
+export function enemyBounty(def:EnemyDef,level:Level){
+ return Math.round(def.loot*(level.lootPercent??100)/100)
+}
 // Scale early enemies before late-game traits take over. Keep the first tutorial gentle.
 export function enemyHealth(def:EnemyDef,index:number,hard:boolean,child=false){
  const pressure=Math.max(0,Math.min(index*.05,.16,(13-index)*.027))

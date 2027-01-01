@@ -1,5 +1,5 @@
 import {sample} from './meadow'
-import {meadowWaves,pineWaves,villageWaves} from './waves'
+import {meadowWaves,originalMeadowWaves,pineWaves,villageWaves} from './waves'
 import type {Level} from './types'
 import {stage} from './stage'
 import {frontier} from './frontier'
@@ -7,9 +7,12 @@ import {depths} from './depths'
 import {cinders} from './cinders'
 import {astral} from './astral'
 export {points} from './stage'
-export const levels:Level[]=[{
+// Keep starting funds intact for the first two placements. Let bounties rise
+// gradually as the player unlocks the expensive towers in the frontier.
+const frontierBounty=[30,60,68,74,82,90]
+const campaign:Level[]=[{
  ...sample,key:'meadow',name:'浅溪草甸',chapter:0,index:0,biome:0,coins:215,spawn:[368,269],
- intro:'赤巾沿溪流来袭。在两次转弯的内侧设塔，用法术对付背甲。',waves:meadowWaves,
+ intro:'野猪怕法术。第四波有松针隼，提前在弯道布置对空塔。',waves:meadowWaves,
  sites:[{kind:'mine',pos:[175,276]},{kind:'bridge',pos:[531,237]}],landmark:'mill',landPos:[561,91]
 },
 stage(1,'pine','松针林谷','松针隼会飞过守卫。从林地的转角布置对空火力。',240,pineWaves,
@@ -33,3 +36,9 @@ stage(2,'village','青瓦集市','两股敌人将在村中会合。医师会治�
 ...cinders,
 ...astral
 ]
+export const levels=campaign.map(l=>l.chapter===0?{...l,lootPercent:frontierBounty[l.index]}:l)
+
+export function originalLevel(l:Level):Level{
+ if(l.chapter!==0)return l
+ return {...l,lootPercent:100,waves:l.key==='meadow'?originalMeadowWaves:l.waves}
+}

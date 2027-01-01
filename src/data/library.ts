@@ -27,6 +27,7 @@ const positive=(n:number)=>Number.isFinite(n)&&n>0
 const integer=(n:number,min=0)=>Number.isSafeInteger(n)&&n>=min
 const resistance=(n:number)=>Number.isFinite(n)&&n>=0&&n<=1
 function validateMap(map:Level){
+ if(map.lootPercent!==undefined&&(!integer(map.lootPercent,1)||map.lootPercent>100))throw Error('击败奖励比例无效 '+map.key)
  if(!map.waves.length||!map.routes.length||!map.pads.length||!integer(map.coins)||!integer(map.biome??0)||(map.biome??0)>3)throw Error('关卡基础数据无效 '+map.key)
  for(const path of [...map.routes,map.river])new Route(path)
  for(const site of map.sites){

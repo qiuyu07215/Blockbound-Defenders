@@ -19,7 +19,7 @@ export type Command=
  | {op:'rally';pad:number;x:number;y:number}
  | {op:'use';index:number}
 export interface RecordEntry{tick:number;command:Command}
-export interface Replay{version:1|2;config:Config;events:RecordEntry[];end:number;result:string}
+export interface Replay{version:1|2|3;config:Config;events:RecordEntry[];end:number;result:string}
 export type Phase='ready'|'running'|'win'|'loss'
 export interface Tower extends Point{
  uid:number;pad:number;def:TowerDef;lv:number;ranks:number[];spent:number;stats:ReturnType<typeof towerStats>

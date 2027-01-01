@@ -1,3 +1,4 @@
+import {shotSounds} from './sounds'
 import {Battle,Playback} from '../core/battle'
 import {FixedClock} from '../core/clock'
 import {spellStats} from '../core/actors'
@@ -6,8 +7,9 @@ import {clamp,distance,xy} from '../core/math'
 import {snap} from '../core/path'
 import {siteInfo,bridgeRadius,relayRadius,ruinRadius,type Command,type Config,type Replay,type Tower} from '../core/state'
 import {lib} from '../data/library'
-import {kindNames,targetNames,type TowerDef} from '../data/types'
-import {isGuard,skillPrice} from '../data/towers'
+import {buildMenu,buildOptions,buildSelection} from './buildMenu'
+import {kindNames,targetNames} from '../data/types'
+import {isGuard,skillPrice,towerStats} from '../data/towers'
 import {unit} from '../assets/units'
 import {icon} from '../assets/icons'
 import {diamond,line,rect,type Ctx} from '../assets/ink'
@@ -26,9 +28,6 @@ export function portrait(g:Ctx,key:string,x:number,y:number,size=30){
  g.beginPath();g.rect(x,y,size,size);g.clip()
  unit(g,x+Math.floor(size/2),y+size+8,key,0)
  g.restore()
-}
-export function towerHint(def:TowerDef,lv=1){
- return [def.name+'  '+kindNames[def.kind],def.desc,def.roles.join(' / '),'建造 '+def.cost[0]+' 晶石  ·  等级 '+lv]
 }
 export class Encounter{
  readonly b:Battle
@@ -85,7 +84,10 @@ export class Encounter{
   if(this.playback||this.paused||this.b.ended)return false
   const ok=this.b.command(command)
   if(ok){
-    if(['build','upgrade','branch','use'].includes(command.op))this.ui.sound('build')
+    if(command.op==='build'||command.op==='use')this.ui.sound('build')
+    if(command.op==='upgrade'||command.op==='branch')this.ui.sound('upgrade')
+    if(command.op==='rally'||command.op==='move')this.ui.sound('move',command.x)
+    if(command.op==='sell')this.ui.sound('coin')
     if(command.op==='cast')this.ui.sound('cast')
     if(command.op==='wave')this.ui.sound('wave')
   }else this.ui.notify('当前无法执行')
@@ -107,14 +109,29 @@ export class Encounter{
  update(delta:number){
    const b=this.b
    this.clock.paused=this.paused||this.planning
-   const hp=b.hp,kills=b.stats.defeated,wave=b.wave
+   const hp=b.hp,kills=b.stats.defeated,wave=b.wave,before=b.tick
+   const warning=b.enemies.find(e=>e.def.boss)?.warning??0
    this.clock.advance(Math.min(250,delta),()=>{
     if(this.playback)this.playback.step()
     else b.step()
    })
-   if(b.hp<hp)this.ui.sound('leak')
-   else if(b.wave>wave)this.ui.sound('wave')
-   else if(b.stats.defeated>kills)this.ui.sound('coin')
+   if(b.tick>before){
+    const warn=b.enemies.find(e=>e.def.boss&&e.warning>warning)
+    if(warn)this.ui.sound('danger',warn.x)
+    if(b.hp<hp)this.ui.sound('leak')
+    if(b.wave>wave)this.ui.sound('wave')
+    // React once to new events, including when a 2x frame covers multiple ticks.
+    for(const t of b.towers)if(t&&t.last>before)this.ui.sound(shotSounds[t.def.style],t.x)
+    if(b.hero.last>before){
+      const key=b.heroDef.look
+      this.ui.sound(key==='knight'?'steel':key==='scout'?'bow':key==='smith'?'spark':'rune',b.hero.x)
+    }
+    if(b.stats.defeated>kills)this.ui.sound('coin')
+    else{
+      const victim=b.enemies.find(e=>e.hitAt>before)
+      if(victim)this.ui.sound(victim.def.armor>=.3?'armor':'hit',victim.x)
+    }
+   }
    if(b.ended&&!this.rewarded){
     this.rewarded=true;this.cancel()
     this.ui.sound(b.phase==='win'?'win':'loss')
@@ -177,41 +194,52 @@ export class Encounter{
   if(this.selected>=0)this.menu(this.selected)
   if(this.site>=0)this.siteMenu()
  }
+ get options(){
+  const i=this.selected
+  return i>=0&&!this.mode&&!this.paused&&!this.b.ended&&!this.b.towers[i]?buildOptions(this.b,i):[]
+ }
  private menu(pad:number){
   const {ui,b}=this,g=ui.g
   const [x,y]=b.level.pads[pad],t=b.towers[pad]
   const cx=clamp(x,65,575),cy=clamp(y,97,255)
   ui.avoid={x:cx,y:cy}
-  const preview=/^build-(\d)$/.exec(ui.hover)
+  const preview=buildSelection(ui.hover)
   if(t){
    range(g,x,y,t.stats.range,sky)
    if(t.def.roles.includes('联动'))this.links(x,y,t)
    if(isGuard(t.def))this.view.rally(g,t.rally)
-  }else if(preview){
-   const choice=lib.towers.get(b.config.loadout[Number(preview[1])])
+  }else if(preview>=0){
+   const choice=lib.towers.get(b.config.loadout[preview])
    range(g,x,y,choice.range)
    if(choice.roles.includes('联动'))this.links(x,y)
   }
-  const action=(id:string,i:number,img:string,price:string,desc:string[],go:()=>void,disabled=false,n=5)=>{
+  const action=(id:string,i:number,img:string,price:string,desc:string[]|undefined,go:()=>void,disabled=false,n=5)=>{
     const p=ring(cx,cy,i,n,46)
     const outer=xy(cx+(p.x-cx)*.45,cy+(p.y-cy)*.45)
     line(g,outer.x,outer.y,p.x,p.y,'#201822bf',3)
-    ui.tile(id,p.x,p.y,32,img,go,desc,disabled)
+    ui.tile(id,p.x,p.y,32,img,go,desc,disabled,!t&&preview===i,price?8:0)
+    if(!t)label(g,p.x-12,p.y-9,String(i+1),cream)
     if(price){
      rect(g,p.x-15,p.y+11,30,13,'#10111ee8')
      label(g,p.x,p.y+17,price,disabled?'#ff9679':mint,'center')
     }
   }
   if(!t){
+    const buy=(key:string)=>{if(this.cmd({op:'build',pad,key}))this.cancel()}
     b.config.loadout.forEach((key,i)=>{
      const def=lib.towers.get(key),cost=def.cost[0]
-     action('build-'+i,i,def.icon,String(cost),towerHint(def),()=>{if(this.cmd({op:'build',pad,key}))this.cancel()},cost>b.coins)
+     action('build-'+i,i,def.icon,String(cost),undefined,()=>buy(key),cost>b.coins)
     })
+    buildMenu(ui,b,pad,cx,cy,buy)
   }else{
    const guard=isGuard(t.def),n=t.lv===4?4:3
    if(t.lv<4){
     const cost=t.def.cost[t.lv]
-    action('upgrade',0,'up',String(cost),['升至 '+(t.lv+1)+' 级',t.def.name,'花费 '+cost+' 晶石'],()=>this.cmd({op:'upgrade',pad}),b.coins<cost,n)
+    const next={...t,lv:t.lv+1,stats:towerStats(t.def,t.lv+1,t.ranks)}
+    const second=(a:Tower)=>(shotDelay(b,a)/TICKS).toFixed(2)
+    const stats=[t.def.name+'  升至 '+next.lv+' 级','伤害 '+Math.round(towerPower(b,t))+' → '+Math.round(towerPower(b,next)),
+      '间隔 '+second(t)+'s → '+second(next)+'s','射程 '+t.stats.range+' → '+next.stats.range,'花费 '+cost+' 晶石']
+    action('upgrade',0,'up',String(cost),stats,()=>this.cmd({op:'upgrade',pad}),b.coins<cost,n)
    }else{
     t.def.skills.forEach((s,i)=>{
       const rank=t.ranks[i],cost=skillPrice(s,rank)
@@ -299,6 +327,16 @@ export class Encounter{
    const hint=next?['下一波',...next.groups.map(a=>lib.enemies.get(a.enemy).name+' × '+a.count),...(next.groups.some(a=>lib.enemies.get(a.enemy).boss)?['首领抵门即败']:[]),'回车键召唤']:['守住最后一波']
    ui.button('wave',456,6,104,27,text,()=>this.cmd({op:'wave'}),!b.canWave,hint,'flag',b.phase==='ready')
    if(b.canWave&&b.wave>0)label(g,508,41,left+' 秒后到达',cream,'center')
+   if(!this.mode&&!chief&&b.level.key==='meadow'&&b.revision===3&&b.wave>0&&b.canWave&&next){
+    const air=next.groups.filter(group=>lib.enemies.get(group.enemy).air).reduce((n,group)=>n+group.count,0)
+    const aa=b.towers.some(t=>t?.def.roles.includes('对空'))
+    const text=air?'下波飞行 ×'+air+(aa?' · 可切换飞行优先':' · 尽快补对空塔'):b.wave===2?'下波野猪护甲高 · 用法术迎击':''
+    if(text){
+      panel(g,192,6,250,27,'dark')
+      icon(g,208,19,air?'bow':'rune')
+      label(g,329,19,text,air&&!aa?'#ffad76':cream,'center')
+    }
+   }
   }else label(g,500,18,'战斗回放',sky,'center')
   ui.button('speed',564,6,38,27,this.clock.speed+'x',()=>{this.clock.speed=this.clock.speed===1?2:1},false,['切换倍速  F'],undefined,this.clock.speed===2)
   ui.button('pause',606,6,28,27,'',()=>this.pause(),false,['暂停  空格'],'pause')

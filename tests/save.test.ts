@@ -99,3 +99,51 @@ test('编队别名不能重复占位，回放不能绕过技能前置、科技�
  profile.gear='heart'
  expect(()=>configFor(profile)).toThrow()
 })
+test('满额只读时仍能读出已选槽位，导出包含旧进度',()=>{
+ const p={...fresh(),stars:{meadow:3},hero:'smith'}
+ const attempts:string[]=[]
+ const store={
+  getItem:(k:string)=>k==='blockbound.active'?'2':k==='blockbound.slot.2'?JSON.stringify(p):null,
+  setItem:(k:string)=>{attempts.push(k);throw new Error('read only')}
+ }
+ const b=new SaveBook(store)
+ expect(attempts).toEqual([])
+ expect(b.slot).toBe(2)
+ expect(b.data).toEqual(p)
+ b.data.hero='scout'
+ expect(b.save()).toBe(false)
+ expect(b.warning).toContain('导出')
+ expect(new SaveBook(store).data).toEqual(p)
+})
+
+test('手动恢复上一次存档，不覆盖损坏、冲突或无法备份的主记录',()=>{
+ const s=memory(),b=new SaveBook(s)
+ const progress={...fresh(),stars:{meadow:3},hero:'mage'}
+ expect(b.replace(progress)).toBe(true)
+ expect(b.previous()).toBeUndefined()
+ expect(b.replace(fresh())).toBe(true)
+ const copy=b.previous()
+ expect(copy).toEqual(progress)
+ expect(b.replace(copy!)).toBe(true)
+ expect(b.previous()).toEqual(fresh())
+ s.setItem(name+'.backup','[]')
+ expect(b.previous()).toBeUndefined()
+ const guarded=new SaveBook({...s,setItem:(k,v)=>{
+   if(k.endsWith('.backup'))throw Error('quota')
+   s.setItem(k,v)
+ }})
+ expect(guarded.replace(fresh())).toBe(false)
+ expect(guarded.data).toEqual(progress)
+ expect(JSON.parse(s.getItem(name)!)).toEqual(progress)
+ b.data.hero='scout'
+ expect(b.save()).toBe(true)
+ expect(guarded.replace(fresh())).toBe(false)
+ expect(guarded.warning).toContain('其他页面')
+})
+
+test('成绩损坏时拒绝覆盖，规范化基础内容包名称后继承星辉和训练',()=>{
+ for(const stars of [null,[],42,{meadow:'invalid'}])expect(()=>migrate({version:3,stars})).toThrow()
+ const p=migrate({...fresh(),hero:'bb:mage',gear:'bb:swift',level:'bb:pine',stars:{'bb:meadow':3,'bb:meadow@hard':2},tech:{'bb:edge':1},training:{'bb:mage':[1,1,0,0]}})
+ expect(p.stars).toEqual({meadow:3,'meadow@hard':2})
+ expect(configFor(p)).toMatchObject({level:'pine',gear:'swift',hero:'mage',tech:{edge:1},training:[1,1,0,0]})
+})
